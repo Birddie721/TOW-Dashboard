@@ -1,6 +1,6 @@
 const WEAPONS = {
 	"additional hand weapon": {
-        name: "Additional Hand Weapons",
+        name: "Additional Hand Weapon",
         R: "Combat",
         S: "S",
         AP: "-",
@@ -194,6 +194,167 @@ const WEAPONS = {
         AP: "-",
         rules: "Quick Shot"
     },
+	//War Machines
+	"bolt thrower": {
+        name: "Bolt Thrower",
+        R: "48\"",
+        S: "6",
+        AP: "-3",
+        rules: "Cumbersome, Move or Shoot, Multiple Wounds (2), Through & Through"
+    },
+	"repeater bolt thrower": {
+        name: "Repeater Bolt Thrower",
+		profiles: [
+			{
+				mode: "Normal Bolt Thrower",
+				R: "48\"",
+				S: "6",
+				AP: "-3",
+				rules: "Cumbersome, Move or Shoot, Multiple Wounds (2), Through & Through"
+			},
+			{
+				mode: "Rapid Fire",
+				R: "48\"",
+				S: "4",
+				AP: "-1",
+				rules: "Armour Bane (1), Cumbersome, Move or Shoot, Multiple Shots (D3+3)"
+			}
+		]
+    },
+	"stone thrower": {
+        name: "Stone Thrower",
+        R: "12-60\"",
+        S: "4(8)",
+        AP: "-1(-3)",
+        rules: "Bombardment, Cumbersome, Move or Shoot, Multiple Wounds (D3+1, underneath central hole only)"
+    },
+	"cannon": {
+        name: "Cannon",
+        R: "48\"",
+        S: "8",
+        AP: "-2",
+        rules: "Armour Bane (2), Cannon Fire, Cumbersome, Move or Shoot, Multiple Wounds (D3)"
+    },
+	"great cannon": {
+        name: "Great Cannon",
+        R: "60\"",
+        S: "10",
+        AP: "-3",
+        rules: "Armour Bane (2), Cannon Fire, Cumbersome, Move or Shoot, Multiple Wounds (D3+1)"
+    },
+	"organ gun": {
+        name: "Organ Gun",
+        R: "30\"",
+        S: "5",
+        AP: "-1",
+        rules: "Armour Bane (2), Cumbersome, Move or Shoot, Multi-Barrelled"
+    },
+	"mortar": {
+        name: "Mortar",
+        R: "12-48\"",
+        S: "2(6)",
+        AP: "-2(-3)",
+        rules: "Armour Bane (1), Bombardment, Cumbersome, Move or Shoot, Multiple Wounds (D3, underneath central hole only)"
+    },
+	"fire thrower": {
+        name: "Fire Thrower",
+        R: "12\"",
+        S: "5",
+        AP: "-1",
+        rules: "Column of Fire, Cumbersome, Flaming Attacks, Move or Shoot"
+    },
+	//Magic Weapons
+	"ogre blade": {
+        name: "Ogre Blade",
+        R: "Combat",
+        S: "S+2",
+        AP: "-2",
+        rules: "Armour Bane (1), Magical Attacks, Multiple Wounds (D3)"
+    },
+	"sword of battle": {
+        name: "Sword of Battle",
+        R: "Combat",
+        S: "S+1",
+        AP: "-1",
+        rules: "Armour Bane (1), Extra Attacks (+1), Magical Attacks"
+    },
+	"duellist's blades": {
+        name: "Duellist's Blades",
+        R: "Combat",
+        S: "S",
+        AP: "-1",
+        rules: "Extra Attacks (+2), Magical Attacks, Requires Two Hands"
+    },
+	"dragon slaying sword": {
+        name: "Dragon Slaying Sword",
+        R: "Combat",
+        S: "S",
+        AP: "-",
+        rules: "Magical Attacks, Monster Slayer"
+    },
+	"headsman's axe": {
+        name: "Headsman's Axe",
+        R: "Combat",
+        S: "S+1",
+        AP: "-1",
+        rules: "Killing Blow, Magical Attacks, Requires Two Hands"
+    },
+	"spelleater axe": {
+        name: "Spelleater Axe",
+        R: "Combat",
+        S: "S",
+        AP: "-1",
+        rules: "Magical Attacks, Magic Resistance (-2)"
+    },
+	"giant blade": {
+        name: "Giant Blade",
+        R: "Combat",
+        S: "S+1",
+        AP: "-",
+        rules: "Armour Bane (2), Magical Attacks, Multiple Wounds (2)"
+    },
+	"sword of swiftness": {
+        name: "Sword of Swiftness",
+        R: "Combat",
+        S: "S",
+        AP: "-",
+        rules: "Magical Attacks, Strike First"
+    },
+	"berserker blade": {
+        name: "Berserker Blade",
+        R: "Combat",
+        S: "S+1",
+        AP: "-",
+        rules: "Extra Attacks (+1), Impetuous, Magical Attacks"
+    },
+	"sword of might": {
+        name: "Sword of Might",
+        R: "Combat",
+        S: "S+1",
+        AP: "-1",
+        rules: "Magical Attacks"
+    },
+	"biting blade": {
+        name: "Biting Blade",
+        R: "Combat",
+        S: "S",
+        AP: "-2",
+        rules: "Armour Bane (1), Magical Attacks"
+    },
+	"sword of striking": {
+        name: "Sword of Striking",
+        R: "Combat",
+        S: "S",
+        AP: "-",
+        rules: "Magical Attacks. During the Combat phase, the wielder of the Sword of Striking has a +1 modifier to their rolls To Hit."
+    },
+	"burning blade": {
+        name: "Burning Blade",
+        R: "Combat",
+        S: "S",
+        AP: "-",
+        rules: "Flaming Attacks, Magical Attacks"
+    },
 	
 	//Dwarfs
 	"great hammer": {
@@ -255,7 +416,7 @@ const WEAPONS = {
         R: "Combat",
         S: "S+3",
         AP: "-3",
-        rules: "Furious Charge, Requires Two Hands, Strike Last. A unit of Miners held in reserve that may re-roll the D6 when rolling to determine if they arrive on the battlefield."
+        rules: "Furious Charge, Requires Two Hands, Strike Last. A unit of Miners held in reserve may re-roll the D6 when rolling to determine if they arrive on the battlefield."
     },
 	"steam gun": {//dwarfs
         name: "Steam Gun",
@@ -432,7 +593,7 @@ const WEAPONS = {
         R: "Combat",
         S: "S+1",
         AP: "-2",
-        rules: "Requires Two Hands. If the wielder of a wolf hammer uses it during a turn in which they made a charge move of 3 inches or more, they have a 2+ modifier to their Strength characteristic, rather than the usual +1."
+        rules: "Requires Two Hands. If the wielder of a wolf hammer uses it during a turn in which they made a charge move of 3 inches or more, they have a +2 modifier to their Strength characteristic, rather than the usual +1."
     },
 	"light cannon": {
         name: "Light Cannon",
@@ -1045,7 +1206,7 @@ const WEAPONS = {
         R: "12-60\"",
         S: "5(10)",
         AP: "-2(-5)",
-        rules: "Bombardment Cumbersome, Move or Shoot, Multiple Wounds (D3). Any unit that suffers one or more unsaved wounds from this weapon must make a Panic test as if it had taken heavy casualties."
+        rules: "Bombardment, Cumbersome, Move or Shoot, Multiple Wounds (D3). Any unit that suffers one or more unsaved wounds from this weapon must make a Panic test as if it had taken heavy casualties."
     },
 	"daemonsword": {
         name: "Daemonsword",
@@ -1141,7 +1302,7 @@ const WEAPONS = {
         AP: "-3",
         rules: "Cumbersome, Magical Attacks, Multiple Wounds (2), Through & Through"
     },
-	//Beastmen Breyherds Arcane Journal
+	//Beastmen Brayherds Arcane Journal
 	"twisted antlers": {
         name: "Twisted Antlers",
         R: "Combat",
@@ -1170,7 +1331,7 @@ const WEAPONS = {
         AP: "-2",
         rules: "Magical Attacks. Enemy models are not permitted an armour, Ward, or Regeneration save against an attack made with this weapon if the wielder rolls a natural 6 when making a roll To Wound."
     },
-	"scimitar of Skultar": {
+	"scimitar of skultar": {
         name: "Scimitar of Skultar",
         R: "Combat",
         S: "S",
@@ -1180,7 +1341,7 @@ const WEAPONS = {
 	
 	//Tomb Kings
 	"ritual blade": {
-        name: "Blade of Sea Gold",
+        name: "Ritual Blade",
         R: "Combat",
         S: "S+2",
         AP: "-3",
@@ -1193,7 +1354,7 @@ const WEAPONS = {
         AP: "-1",
         rules: "Armour Bane (2), Multiple Wounds (2), Volley Fire"
     },
-	"screaming skill catapult": {
+	"screaming skull catapult": {
         name: "Screaming Skull Catapult",
         R: "12-60\"",
         S: "4(8)",
@@ -1243,7 +1404,7 @@ const WEAPONS = {
         AP: "-",
         rules: "Breath Weapon. When making a roll To Wound with this weapon, a roll of 4+ is always a success, regardless of the target's Toughness."
     },
-	"the flail of comquered kings": {
+	"the flail of conquered kings": {
         name: "The Flail of Conquered Kings",
         R: "Combat",
         S: "S+2",
@@ -1257,8 +1418,8 @@ const WEAPONS = {
         AP: "-1",
         rules: "Magical Attacks. For each Wound an enemy unit loses as a result of an attack made with the Blade of Antarhak, its wielder immediately recovers a single lost Wound."
     },
-	"the conquerer's blade": {
-        name: "The Conquerer's Blade",
+	"the conqueror's blade": {
+        name: "The Conqueror's Blade",
         R: "Combat",
         S: "S+2",
         AP: "-2",
@@ -1278,5 +1439,272 @@ const WEAPONS = {
         AP: "-1",
         rules: "Magical Attacks, Requires Two Hands. Any model that is hit by one or more close combat attacks made using this weapon suffers a -1 modifier to its armour value for the remainder of the game."
     },
+	
+	//Armies of Grand Cathay Arcane Journal
+	"talons of the storm": {
+        name: "Talons of the Storm",
+        R: "Combat",
+        S: "S",
+        AP: "-2",
+        rules: "Armour Bane (1), Magical Attacks, Strike First"
+    },
+	"dragon fire": {
+        name: "Dragon Fire",
+        R: "Combat",
+        S: "4",
+        AP: "-1",
+        rules: "Breath Weapon, Flaming Attacks"
+    },
+	"iron talons": {
+        name: "Iron Talons",
+        R: "Combat",
+        S: "S",
+        AP: "-1",
+        rules: "Strike First"
+    },
+	"crown of horns": {
+        name: "Crown of Horns",
+        R: "Combat",
+        S: "S",
+        AP: "-1",
+        rules: "Armour Bane (1)"
+    },
+	"iron hail gun": {
+        name: "Iron Hail Gun",
+        R: "12\"",
+        S: "3",
+        AP: "-1",
+        rules: "Move & Shoot, Multiple Shots (D3). A model armed with an iron hail gun suffers no negative modifiers for firing at long range, for using the Multiple Shots (D3) special rule, or whilst making a Stand & Shoot charge reaction."
+    },
+	"sky lantern crane gun": {
+        name: "Sky Lantern Crane Gun",
+        R: "36\"",
+        S: "6",
+        AP: "-2",
+        rules: "Armour Bane (2), Cumbersome"
+    },
+	"great blade": {
+        name: "Great Blade",
+		profiles: [
+			{
+				mode: "Scything Blow",
+				R: "Combat",
+				S: "S",
+				AP: "-2",
+				rules: "Armour Bane (1), Extra Attacks (+2D3), Strike Last"
+			},
+			{
+				mode: "Deadly Strike",
+				R: "Combat",
+				S: "S+1",
+				AP: "-4",
+				rules: "Killing Blow, Monster Slayer, Multiple Wounds (D3)"
+			}
+		]
+    },
+	"cathayan grand cannon": {
+        name: "Grand Cannon",
+        R: "48\"",
+        S: "10",
+        AP: "-3",
+        rules: "Armour Bane (3), Cannon Fire, Cumbersome, Move or Shoot, Multiple Wounds (D3+1), Thunderous Impact"
+    },
+	"fire rain rocket": {
+        name: "Fire Rain Rocket",
+		profiles: [
+			{
+				mode: "Bastion Rockets",
+				R: "12-48\"",
+				S: "4(5)",
+				AP: "-1(-3)",
+				rules: "Armour Bane (1), Bombardment, Cumbersome, Move or Shoot, Multiple Wounds (D6, underneath central hole only)"
+			},
+			{
+				mode: "Rocket Battery",
+				R: "12-48\"",
+				S: "3(4)",
+				AP: "-1(-1)",
+				rules: "Armour Bane (1), Bombardment, Cumbersome, Flaming Attacks, Move or Shoot, Wailing Spirits"
+			}
+		]
+    },
+	"the monkey king's wisdom": {
+        name: "The Monkey King's Wisdom",
+        R: "Combat",
+		S: "10",
+        AP: "-4",
+        rules: "Magical Attacks, Multiple Wounds (D3), Requires Two Hands, Strike Last"
+    },
+	"jade blade of the great fleet": {
+        name: "Jade Blade of the Great Fleet",
+        R: "Combat",
+        S: "S+2",
+        AP: "-2",
+        rules: "Armour Bane (1), Magical Attacks, Regeneration (5+)"
+    },
+	"spirit longma spear": {
+        name: "Spirit Longma Spear",
+        R: "Combat",
+        S: "S+1",
+        AP: "-3",
+        rules: "Armour Bane (1), Magical Attacks. The Spirit Longma Spear's Strength and Armour Piercing modifiers apply only during a turn in which the wielder charged."
+    },
+	"sun & moon blades": {
+        name: "Sun & Moon Blades",
+        R: "Combat",
+        S: "S",
+        AP: "-1",
+        rules: "Extra Attacks (1), Magical Attacks, Requires Two Hands. If the wielder of this weapon is struck a Killing Blow, roll a D6. On a roll of 4+, the Killing Blow is parried and the Killing Blow is discarded with no further effect."
+    },
+	"cathayan lance": {
+        name: "Cathayan Lance",
+        R: "Combat",
+        S: "S+1",
+        AP: "-1",
+        rules: "Armour Bane (1), Fight in Extra Rank. A Cathayan lance's Strength and Armour Piercing modifiers apply only against enemy models the wielder charged that turn."
+    },
+	"celestial blade": {
+        name: "Celestial Blade",
+        R: "Combat",
+        S: "S+1",
+        AP: "-1",
+        rules: "Strike First"
+    },
+	"dragon fire pistol": {
+        name: "Dragon Fire Pistol",
+        R: "12\"",
+        S: "5",
+        AP: "-1",
+        rules: "Flaming Attacks, Multiple Shots (2), Quick Shot"
+    },
+	"gunpowder bombs": {
+        name: "Gunpowder Bombs",
+        R: "9\"",
+        S: "3",
+        AP: "-",
+        rules: "Armour Bane (1), Move & Shoot, Quick Shot. If the roll To Hit is successful, a gunpowder bomb causes D3 hits to the target enemy unit, rather than the usual one."
+    },
+	"dragon fire bombs": {
+        name: "Dragon Fire Bombs",
+        R: "9\"",
+        S: "3",
+        AP: "-1",
+        rules: "Armour Bane (1), Flaming Attacks, Move & Shoot, Quick Shot. If the roll To Hit is successful, a dragon fire bomb causes D3+1 hits to the target enemy unit, rather than the usual one."
+    },
+	
+	//Dawn of the Storm Dragon Arcane Journal
+	"the sword of reason": {
+        name: "The Sword of Reason",
+        R: "Combat",
+        S: "S+2",
+        AP: "-2",
+        rules: "Killing Blow, Magical Attacks, Requires Two Hands. The wielder of the Sword of Reason strikes a Killing Blow if they roll a natural 5 or 6 when making a roll To Wound, rather than the usual 6."
+    },
+	"the brazen blade": {
+        name: "The Brazen Blade",
+        R: "Combat",
+        S: "S+1",
+        AP: "-1",
+        rules: "Magical Attacks, Multiple Wounds (2). Enemy models are not permitted a Ward or Regeneration save against an attack made with this weapon if the wielder rolls a natural 6 when making a roll To Wound."
+    },
+	"the wrath of xen yang": {
+        name: "The Wrath of Xen Yang",
+        R: "Combat",
+        S: "S+1",
+        AP: "-1",
+        rules: "Armour Bane (1), Flaming Attacks, Magical Attacks. Enemy models cannot make Regeneration saves against a wound caused by this weapon."
+    },
+	"the sword of nan-gau": {
+        name: "The Sword of Nan-Gau",
+        R: "Combat",
+        S: "S",
+        AP: "-3",
+        rules: "Hatred (Warriors of Chaos), Magical Attacks"
+    },
+	
+	//The War of Settra's Fury Arcane Journal
+	
+	//The Razing of Westerland Arcane Journal
+	"cackling blade": {
+        name: "Cackling Blade",
+        R: "Combat",
+        S: "S+1",
+        AP: "-1",
+        rules: "Extra Attacks (+D6), Magical Attacks. If a natural 6 is rolled for the Extra Attacks (+D6) special rule, the wielder of the Cackling Blade immediately loses a single Wound."
+    },
+	"meteor hammer": {
+        name: "Meteor Hammer",
+        R: "Combat",
+        S: "S",
+        AP: "-3",
+        rules: "Magical Attacks, Requires Two Hands. When making a roll To Wound with this weapon, a roll of 3+ is always a success, regardless of the target's Toughness."
+    },
+	"hell-forged axe": {
+        name: "Hell-Forged Axe",
+        R: "Combat",
+        S: "S+1",
+        AP: "-1",
+        rules: "Armour Bane (3), Flaming Attacks, Magical Attacks"
+    },
+	"sword of sorrow": {
+        name: "Sword of Sorrow",
+        R: "30\"",
+        S: "5",
+        AP: "-1",
+        rules: "Armour Bane (2), Magical Attacks, Multiple Wounds (2). The Sword of Sorrow is a missile weapon; it cannot be used in combat. No Ward or Regeneration saves are permitted against wounds caused by the Sword of Sorrow."
+    },
+	
+	//The Breaching of the Great Bastion Arcane Journal
+	"long spear": {
+        name: "Long Spear",
+        R: "Combat",
+        S: "S",
+        AP: "-",
+        rules: "Fight in Extra Rank, Strike First. A model wielding a long spear cannot make a supporting attack during a turn in which it charged. A long spear's Strike First special rule applies only against charging enemy units."
+    },
+	"crane gun": {
+        name: "Crane Gun",
+        R: "36\"",
+        S: "6",
+        AP: "-2",
+        rules: "Armour Bane (2), Cumbersome, Move or Shoot"
+    },
+	
+	//The March of Chaos Arcane Journal
+	"sacrificial dagger": {
+        name: "Sacrificial Dagger",
+        R: "Combat",
+        S: "S",
+        AP: "-1",
+        rules: "Strike First"
+    },
+	"sword of reaving": {
+        name: "Sword of Reaving",
+        R: "Combat",
+        S: "S+1",
+        AP: "-1",
+        rules: "Extra Attacks (+D3), Magical Attacks. If, after making their attacks, the wielder of this weapon has failed to cause any wounds, they suffer D3 Strength 4 hits with an AP of -1."
+    },
+	"flail of wrecks": {
+        name: "Flail of Wrecks",
+        R: "Combat",
+        S: "S+2",
+        AP: "-2",
+        rules: "Armour Bane (1), Magical Attacks, Multiple Wounds (2). The Strength modifier and Armour Bane (1) special rule apply only against enemy models the wielder charged this turn. Should the wielder make any rolls To Wound of a natural 1 during the Combat phase, their Initiative is reduced by 1 (to a minimum of 1) for the remainder of the game."
+    },
+	"grim verdict": {
+        name: "Grim Verdict",
+        R: "Combat",
+        S: "S+3",
+        AP: "-1",
+        rules: "Armour Bane (2), Furious Charge, Impetuous, Magical Attacks, Requires Two Hands, Strikes Last. Should the wielder lose a round of combat, they suffer a single wound with no armour save permitted (Ward and Regeneration saves can be attempted as normal)."
+    },
+	"hunter's scorn": {
+        name: "Hunter's Scorn",
+        R: "30\"",
+        S: "5",
+        AP: "-1",
+        rules: "Armour Bane (1), Magical Attacks, Multiple Shots (2). Should an enemy model with a Wounds characteristic of 2 or more suffer one or more unsaved wounds from this weapon, they and their unit suffer a -1 modifier to their Initiative characteristic (to a minimum of 1) for the remainder of the game. However, if the wielder of Hunter's Scorn fails to wound their target, this effect is lost."
+    }
 	
 };
