@@ -1,3 +1,41 @@
+
+const THE_KING_IS_DEAD = 100;
+const TROPHIES_OF_WAR = 50;
+const BSB_DEAD = 50;
+
+const BREAK_POINT = 500;
+
+const DESTROY_ENEMY_BAGGABE_TRAIN = 250;
+const CONTROL_BAGGAGE_TRAIN = 100;
+
+const CONTROL_SPECIAL_FEATURE = 200;
+
+const DOMINATION_CONTROL_QUARTER = 100;
+const DOMINATION_DOUBLE_CONTESTED = 50;
+const DOMINATION_UNCONTESTED = 100;
+
+const CONTROL_STRATEGIC_LOCATION = 30;
+
+let isPlayMode = false;
+let currentTurn = 1;
+let turnHalf = 'top'; // 'top' or 'bottom'
+let general_is_dead = false;
+let bsb_is_dead = false;
+function createEmptyTurnObjectives() {
+    return {
+        1: { top: { me: 0, enemy: 0 }, bot: { me: 0, enemy: 0 } },
+        2: { top: { me: 0, enemy: 0 }, bot: { me: 0, enemy: 0 } },
+        3: { top: { me: 0, enemy: 0 }, bot: { me: 0, enemy: 0 } },
+        4: { top: { me: 0, enemy: 0 }, bot: { me: 0, enemy: 0 } },
+        5: { top: { me: 0, enemy: 0 }, bot: { me: 0, enemy: 0 } },
+        6: { top: { me: 0, enemy: 0 }, bot: { me: 0, enemy: 0 } }
+    };
+}
+
+let turnObjectives = createEmptyTurnObjectives();
+let unitBattleStates = [];
+
+
 const MOUNT_TO_UNIT_MAP = {
 		"boar chariot": "orc boar chariot",
 		"wolf chariot": "goblin wolf chariot"
@@ -236,6 +274,18 @@ const MOUNT_WEAPON_MAP = {
         const container = document.getElementById('unitContainer');
         const metaBox = document.getElementById('armyMeta');
         container.innerHTML = '';
+		isPlayMode = false;
+		currentTurn = 1;
+		turnHalf = 'top';
+		unitBattleStates = [];
+		syncTurnDisplay();
+		const playBtn = document.getElementById('playModeBtn');
+		if (playBtn) {
+			playBtn.classList.remove('hidden');
+			playBtn.innerHTML = `<i class="fa-solid fa-swords"></i> <span>Enter Play Mode</span>`;
+			playBtn.className = "bg-[#b59b6d] hover:bg-[#a08659] text-slate-900 px-5 py-2 rounded-lg text-xs font-black uppercase tracking-wider transition flex items-center gap-2 shadow";
+		}
+		document.getElementById('playTrackerPanel')?.classList.add('hidden');
         
         const actualTotal = calculateTotalPoints(data);
         const maxPoints = data.points;
@@ -564,40 +614,77 @@ const magicHtml = Array.from(groupedMagicItems.values()).map(({ item, label, key
 					usmultiplier = parseInt(startingWounds) || 1; 
 				}
 				const calculatedUnitStrength = (unit.strength || 1) * usmultiplier;
+				
+				const unitIdx = unitBattleStates.length;
+				const woundsPerModel = parseInt(entry?.stats?.[0]?.W, 10) || 1;
+				const startingTotalWounds = (unit.strength || 1) * woundsPerModel;
+				const isFirstCharacter = sec === 'characters' && !unitBattleStates.some(u => u.section === 'characters');
+				const isUnitGeneral = detectIsGeneral(unit, sec, isFirstCharacter);
 
+				unitBattleStates.push({
+					id: unitIdx,
+					name: displayName,
+					section: sec,
+					points: unitTotalPoints,
+					maxWounds: startingTotalWounds,
+					currentWounds: startingTotalWounds,
+					fleeing: false,
+					isGeneral: isUnitGeneral,
+					hasBsb: detectHasBsb(unit)
+				});
+				
                 const card = document.createElement('div');
-                card.className = "unit-card shadow-sm mb-4";
-                card.innerHTML = `
-                    <div class="unit-header-block">
-                        <div>
-                            <button onclick="openRule('${displayName}', '${entry ? entry.url : null}')" class="serif-header text-3xl font-black text-slate-800 hover:text-[#b59b6d] text-left leading-none">${displayName}</button>
-                            <div class="flex items-center gap-3 mt-1">
-                                <div class="text-xs font-bold text-slate-400">${unit.strength || 1} Models</div>
-                                <div class="h-3 w-[1px] bg-slate-300"></div>
+				card.id = `unit-card-${unitIdx}`;
+				card.className = "unit-card shadow-sm mb-4";
+				card.innerHTML = `
+					<div class="unit-header-block">
+						<div>
+							<div class="flex items-center gap-3 flex-wrap">
+								<button onclick="openRule('${displayName}', '${entry ? entry.url : null}')" class="serif-header text-3xl font-black text-slate-800 hover:text-[#b59b6d] text-left leading-none">${displayName}</button>
+								<span id="unit-status-badge-${unitIdx}" class="hidden text-[10px] font-black uppercase px-2 py-0.5 rounded"></span>
+							</div>
+							<div class="flex items-center gap-3 mt-1 flex-wrap">
+								<div class="text-xs font-bold text-slate-400">${unit.strength || 1} Models</div>
+								<div class="h-3 w-[1px] bg-slate-300"></div>
 								<div class="text-xs font-bold text-indigo-500">${troopTypeName}</div>
 								<div class="h-3 w-[1px] bg-slate-300"></div>
-                                <div class="text-xs font-bold text-slate-600">Unit Strength: ${calculatedUnitStrength}</div>
-                                <div class="h-3 w-[1px] bg-slate-300"></div>
-                                <div class="text-xs font-black text-[#b59b6d]">${unitTotalPoints} pts</div>
-                            </div>
-                        </div>
-                        <div class="text-right unit-details-row max-w-[50%]">
-                            ${commandList ? `<div><strong>Command:</strong> ${commandList}</div>` : ''}
-                            <div><strong>Equipment:</strong> ${equip || 'None'}</div>
-                            ${magicHtml ? `<div><strong>Magic Items:</strong> ${magicHtml}</div>` : ''}
-                        </div>
-                    </div>
-                    <div>
+								<div class="text-xs font-bold text-slate-600">Unit Strength: ${calculatedUnitStrength}</div>
+								<div class="h-3 w-[1px] bg-slate-300"></div>
+								<div class="text-xs font-black text-[#b59b6d]">${unitTotalPoints} pts</div>
+							</div>
+						</div>
+						<div class="text-right unit-details-row max-w-[50%]">
+							${commandList ? `<div><strong>Command:</strong> ${commandList}</div>` : ''}
+							<div><strong>Equipment:</strong> ${equip || 'None'}</div>
+							${magicHtml ? `<div><strong>Magic Items:</strong> ${magicHtml}</div>` : ''}
+						</div>
+					</div>
+
+					<!-- Play Mode Wounds & Fleeing Bar (Hidden until Play Mode is active) -->
+					<div class="play-mode-controls hidden mb-3 p-2.5 bg-white/80 rounded-lg border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+						<div class="flex items-center gap-2">
+							<span class="text-[10px] font-black text-slate-500 uppercase tracking-wider">Wounds:</span>
+							<button onclick="adjustUnitWounds(${unitIdx}, -1)" class="w-7 h-7 rounded bg-slate-200 hover:bg-red-100 hover:text-red-700 font-black text-sm transition">-</button>
+							<span id="unit-wounds-display-${unitIdx}" class="text-sm font-black text-slate-800 px-2">${startingTotalWounds} / ${startingTotalWounds}</span>
+							<button onclick="adjustUnitWounds(${unitIdx}, 1)" class="w-7 h-7 rounded bg-slate-200 hover:bg-emerald-100 hover:text-emerald-700 font-black text-sm transition">+</button>
+						</div>
+
+						<label class="inline-flex items-center gap-2 cursor-pointer select-none">
+							<input type="checkbox" id="unit-fleeing-${unitIdx}" onchange="toggleUnitFleeing(${unitIdx}, this.checked)" class="w-4 h-4 accent-red-600 rounded">
+							<span class="text-xs font-black uppercase tracking-wider text-red-700">Fleeing</span>
+						</label>
+					</div>
+
+					<div class="unit-body-content">
 						${unitStatsHtml}
 						<div class="flex flex-wrap gap-1 mt-2">${unitRulesHtml}</div>
 						${mainMonsterWeapons}
-						${unitWeaponsHtml}						
+						${unitWeaponsHtml}
+						${mountBlockHtml}
+						${armor.note ? `<div class="mt-2 text-xs italic text-slate-500">${armor.note}</div>` : ''}
 					</div>
-					
-                    ${mountBlockHtml}
-                    ${armor.note ? `<div class="mt-2 text-xs italic text-slate-500">${armor.note}</div>` : ''}
-                `;
-                container.appendChild(card);
+				`;
+				container.appendChild(card);
             });
         });
     }
@@ -930,4 +1017,345 @@ function findRuleUrl(rulesMap, ...names) {
         }
     }
     return null;
+}
+
+
+function togglePlayMode() {
+    isPlayMode = !isPlayMode;
+    const btn = document.getElementById('playModeBtn');
+    const trackerPanel = document.getElementById('playTrackerPanel');
+    const unitControls = document.querySelectorAll('.play-mode-controls');
+
+    if (isPlayMode) {
+        btn.innerHTML = `<i class="fa-solid fa-pen-ruler"></i> <span>Exit Play Mode</span>`;
+        btn.className = "bg-emerald-500 hover:bg-emerald-600 text-slate-950 px-5 py-2 rounded-lg text-xs font-black uppercase tracking-wider transition flex items-center gap-2 shadow";
+        trackerPanel.classList.remove('hidden');
+        unitControls.forEach(el => el.classList.remove('hidden'));
+        renderTurnObjectives();
+        updateLiveScores();
+    } else {
+        btn.innerHTML = `<i class="fa-solid fa-swords"></i> <span>Enter Play Mode</span>`;
+        btn.className = "bg-[#b59b6d] hover:bg-[#a08659] text-slate-900 px-5 py-2 rounded-lg text-xs font-black uppercase tracking-wider transition flex items-center gap-2 shadow";
+        trackerPanel.classList.add('hidden');
+        unitControls.forEach(el => el.classList.add('hidden'));
+    }
+}
+
+function adjustUnitWounds(unitIdx, delta) {
+    const state = unitBattleStates[unitIdx];
+    if (!state) return;
+
+    state.currentWounds = Math.max(0, Math.min(state.maxWounds, state.currentWounds + delta));
+    document.getElementById(`unit-wounds-display-${unitIdx}`).innerText = `${state.currentWounds} / ${state.maxWounds}`;
+    updateUnitVisualState(unitIdx);
+    syncLeadershipDeadStates();
+    updateLiveScores();
+}
+
+function toggleUnitFleeing(unitIdx, isFleeing) {
+    const state = unitBattleStates[unitIdx];
+    if (!state) return;
+
+    state.fleeing = isFleeing;
+    updateUnitVisualState(unitIdx);
+    updateLiveScores();
+}
+
+function updateUnitVisualState(unitIdx) {
+    const state = unitBattleStates[unitIdx];
+    const card = document.getElementById(`unit-card-${unitIdx}`);
+    const badge = document.getElementById(`unit-status-badge-${unitIdx}`);
+    if (!state || !card || !badge) return;
+
+    const isDead = state.currentWounds === 0;
+
+    card.classList.toggle('unit-dead', isDead);
+    card.classList.toggle('unit-fleeing', !isDead && state.fleeing);
+
+    if (isDead) {
+        badge.classList.remove('hidden');
+        badge.className = "text-[10px] font-black uppercase px-2 py-0.5 rounded bg-slate-700 text-white";
+        badge.innerText = "Destroyed (0 Wounds)";
+    } else if (state.fleeing) {
+        badge.classList.remove('hidden');
+        badge.className = "text-[10px] font-black uppercase px-2 py-0.5 rounded bg-red-600 text-white";
+        badge.innerText = "Fleeing";
+    } else {
+        badge.classList.add('hidden');
+    }
+}
+
+function toggleTopBottom() {
+    turnHalf = turnHalf === 'top' ? 'bottom' : 'top';
+    syncTurnDisplay();
+}
+
+function changeTurn(delta) {
+    if (delta > 0) {
+        if (turnHalf === 'top') {
+            turnHalf = 'bottom';
+        } else if (currentTurn < 6) {
+            currentTurn += 1;
+            turnHalf = 'top';
+        }
+    } else if (delta < 0) {
+        if (turnHalf === 'bottom') {
+            turnHalf = 'top';
+        } else if (currentTurn > 1) {
+            currentTurn -= 1;
+            turnHalf = 'bottom';
+        }
+    }
+    syncTurnDisplay();
+}
+
+function selectTurnPhase(turn, half) {
+    currentTurn = turn;
+    turnHalf = half;
+    syncTurnDisplay();
+}
+
+function syncTurnDisplay() {
+    const labelEl = document.getElementById('activeTurnPhaseLabel');
+    const toggleBtn = document.getElementById('topBottomToggleBtn');
+
+    if (labelEl) {
+        labelEl.innerText = `Turn ${currentTurn}`;
+    }
+
+    if (toggleBtn) {
+        toggleBtn.innerText = turnHalf === 'top' ? 'Top' : 'Bot';
+        toggleBtn.className = turnHalf === 'top'
+            ? "text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded bg-amber-100 text-amber-900 hover:bg-amber-200 transition"
+            : "text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded bg-slate-200 text-slate-800 hover:bg-slate-300 transition";
+    }
+
+    renderTurnObjectives();
+}
+
+function setTurnObjective(turn, half, side, val) {
+    if (!turnObjectives[turn] || !turnObjectives[turn][half]) return;
+    turnObjectives[turn][half][side] = Math.max(0, parseInt(val, 10) || 0);
+    updateLiveScores();
+}
+
+// Calculates Battle Points conceded by your army (Dead = 100%, Fleeing = 50%, Below 25% Wounds = 50%)
+function calculateConcededBattlePoints() {
+    let conceded = 0;
+    unitBattleStates.forEach(u => {
+        if (u.currentWounds === 0) {
+            conceded += u.points;
+        } else if (u.fleeing || (u.currentWounds / u.maxWounds) <= 0.25) {
+            conceded += Math.ceil(u.points * 0.5);
+        }
+    });
+    return conceded;
+}
+
+function getTurnObjectivesTotals() {
+    let me = 0;
+    let enemy = 0;
+    Object.values(turnObjectives).forEach(t => {
+        me += (t.top?.me || 0) + (t.bot?.me || 0);
+        enemy += (t.top?.enemy || 0) + (t.bot?.enemy || 0);
+    });
+    return { me, enemy };
+}
+
+function renderTurnObjectives() {
+    const list = document.getElementById('turnObjectivesList');
+    if (!list) return;
+
+    list.innerHTML = [1, 2, 3, 4, 5, 6].map(t => {
+        const isCurrentTurn = t === currentTurn;
+        const isTopActive = isCurrentTurn && turnHalf === 'top';
+        const isBotActive = isCurrentTurn && turnHalf === 'bottom';
+
+        return `
+            <div class="rounded-lg p-1.5 space-y-1 ${isCurrentTurn ? 'bg-amber-50/70 border border-[#b59b6d]' : 'bg-slate-50 border border-slate-100'}">
+                <div class="flex items-center justify-between px-1.5 py-0.5 rounded ${isTopActive ? 'bg-amber-100/80' : ''}">
+                    <button type="button" onclick="selectTurnPhase(${t}, 'top')"
+                        class="text-[10px] font-black px-1.5 py-0.5 rounded transition ${isTopActive ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-200/70'}">
+                        T${t} Top
+                    </button>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <input type="number" min="0" value="${turnObjectives[t].top.me}"
+                            onchange="setTurnObjective(${t}, 'top', 'me', this.value)"
+                            aria-label="Your Turn ${t} Top objective points"
+                            class="w-11 text-center text-xs font-bold border border-slate-200 rounded py-0.5 bg-white">
+                        <span class="text-slate-300 text-xs">/</span>
+                        <input type="number" min="0" value="${turnObjectives[t].top.enemy}"
+                            onchange="setTurnObjective(${t}, 'top', 'enemy', this.value)"
+                            aria-label="Opponent Turn ${t} Top objective points"
+                            class="w-11 text-center text-xs font-bold border border-slate-200 rounded py-0.5 bg-white">
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between px-1.5 py-0.5 rounded ${isBotActive ? 'bg-slate-200/80' : ''}">
+                    <button type="button" onclick="selectTurnPhase(${t}, 'bottom')"
+                        class="text-[10px] font-black px-1.5 py-0.5 rounded transition ${isBotActive ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-200/70'}">
+                        T${t} Bot
+                    </button>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <input type="number" min="0" value="${turnObjectives[t].bot.me}"
+                            onchange="setTurnObjective(${t}, 'bot', 'me', this.value)"
+                            aria-label="Your Turn ${t} Bot objective points"
+                            class="w-11 text-center text-xs font-bold border border-slate-200 rounded py-0.5 bg-white">
+                        <span class="text-slate-300 text-xs">/</span>
+                        <input type="number" min="0" value="${turnObjectives[t].bot.enemy}"
+                            onchange="setTurnObjective(${t}, 'bot', 'enemy', this.value)"
+                            aria-label="Opponent Turn ${t} Bot objective points"
+                            class="w-11 text-center text-xs font-bold border border-slate-200 rounded py-0.5 bg-white">
+                    </div>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function updateLiveScores() {
+    const myBP = Math.max(0, parseInt(document.getElementById('enemyKilledInput')?.value, 10) || 0);
+    const enemyBP = calculateConcededBattlePoints();
+    const turnObj = getTurnObjectivesTotals();
+
+    document.getElementById('liveMyScore').innerText = myBP + (turnObj.me * CONTROL_STRATEGIC_LOCATION);
+    document.getElementById('liveEnemyScore').innerText = enemyBP + (turnObj.enemy * CONTROL_STRATEGIC_LOCATION);
+}
+
+function openEndGameModal() {
+    const myBP = Math.max(0, parseInt(document.getElementById('enemyKilledInput')?.value, 10) || 0);
+    const enemyBP = calculateConcededBattlePoints();
+    const turnObj = getTurnObjectivesTotals();
+
+    document.getElementById('recapMyBP').value = myBP;
+    document.getElementById('recapEnemyBP').value = enemyBP;
+
+    // Uses the scenario constants already defined at the top of script.js
+    const objectivesConfig = [
+        { id: 'turn_obj', label: 'Strategic Locations (Turns 1–6)', pts: CONTROL_STRATEGIC_LOCATION, defaultMe: turnObj.me, defaultEnemy: turnObj.enemy, isRawPts: false },
+        { id: 'king_dead', label: 'The King is Dead (Enemy General Slain)', pts: THE_KING_IS_DEAD, defaultMe: 0, defaultEnemy: general_is_dead ? 1 : 0 },
+        { id: 'bsb_dead', label: 'Battle Standard Bearer Slain', pts: BSB_DEAD, defaultMe: 0, defaultEnemy: bsb_is_dead ? 1 : 0 },
+        { id: 'trophies', label: 'Trophies of War (Standards Captured)', pts: TROPHIES_OF_WAR },
+        { id: 'destroy_baggage', label: 'Destroy Enemy Baggage Train', pts: DESTROY_ENEMY_BAGGABE_TRAIN },
+        { id: 'control_baggage', label: 'Control Baggage Train', pts: CONTROL_BAGGAGE_TRAIN },
+        { id: 'special_feature', label: 'Control Special Feature', pts: CONTROL_SPECIAL_FEATURE },
+        { id: 'dom_quarter', label: 'Domination: Control Table Quarter', pts: DOMINATION_CONTROL_QUARTER },
+        { id: 'dom_double', label: 'Domination: Double Contested', pts: DOMINATION_DOUBLE_CONTESTED },
+        { id: 'dom_uncontested', label: 'Domination: Uncontested', pts: DOMINATION_UNCONTESTED },
+		{ id: 'break_point', label: 'Break Point Achieved', pts: BREAK_POINT }
+    ];
+
+    const tbody = document.getElementById('recapObjectivesBody');
+    tbody.innerHTML = objectivesConfig.map(obj => `
+        <tr>
+            <td class="p-3 font-bold text-slate-700">${obj.label}</td>
+            <td class="p-3 text-center font-bold text-slate-400">${obj.isRawPts ? 'Pts' : obj.pts + ' pts'}</td>
+            <td class="p-3 text-center">
+                <input type="number" min="0" value="${obj.defaultMe || 0}" data-pts="${obj.pts}" class="recap-me-obj w-16 text-center font-bold border border-slate-300 rounded py-1" oninput="recalculateRecap()">
+            </td>
+            <td class="p-3 text-center">
+                <input type="number" min="0" value="${obj.defaultEnemy || 0}" data-pts="${obj.pts}" class="recap-enemy-obj w-16 text-center font-bold border border-slate-300 rounded py-1" oninput="recalculateRecap()">
+            </td>
+        </tr>
+    `).join('');
+
+    recalculateRecap();
+    document.getElementById('endGameModal').classList.remove('hidden');
+}
+
+function closeEndGameModal() {
+    document.getElementById('endGameModal').classList.add('hidden');
+}
+
+function recalculateRecap() {
+    const myBP = Math.max(0, parseInt(document.getElementById('recapMyBP').value, 10) || 0);
+    const enemyBP = Math.max(0, parseInt(document.getElementById('recapEnemyBP').value, 10) || 0);
+
+    let myObjPts = 0;
+    document.querySelectorAll('.recap-me-obj').forEach(inp => {
+        const count = Math.max(0, parseInt(inp.value, 10) || 0);
+        const pts = parseInt(inp.dataset.pts, 10) || 0;
+        myObjPts += count * pts;
+    });
+
+    let enemyObjPts = 0;
+    document.querySelectorAll('.recap-enemy-obj').forEach(inp => {
+        const count = Math.max(0, parseInt(inp.value, 10) || 0);
+        const pts = parseInt(inp.dataset.pts, 10) || 0;
+        enemyObjPts += count * pts;
+    });
+
+    const myTotal = myBP + myObjPts;
+    const enemyTotal = enemyBP + enemyObjPts;
+    const diff = Math.abs(myTotal - enemyTotal);
+
+    document.getElementById('recapMyTotal').innerText = myTotal;
+    document.getElementById('recapMyBreakdown').innerText = `${myBP} BP + ${myObjPts} Obj`;
+
+    document.getElementById('recapEnemyTotal').innerText = enemyTotal;
+    document.getElementById('recapEnemyBreakdown').innerText = `${enemyBP} BP + ${enemyObjPts} Obj`;
+
+    document.getElementById('recapDiffText').innerText = `Difference: ${diff} pts`;
+
+    const badge = document.getElementById('recapWinnerBadge');
+    if (myTotal > enemyTotal) {
+        badge.innerText = "Victory!";
+        badge.className = "inline-block px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-emerald-500 text-slate-950";
+    } else if (enemyTotal > myTotal) {
+        badge.innerText = "Defeat";
+        badge.className = "inline-block px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-red-500 text-white";
+    } else {
+        badge.innerText = "Draw";
+        badge.className = "inline-block px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-[#b59b6d] text-slate-900";
+    }
+}
+
+
+function detectIsGeneral(unit, sectionName, isFirstCharacter) {
+    if (Boolean(unit.general || unit.isGeneral || unit.is_general)) return true;
+
+    const roleText = String(unit.role || unit.type || unit.category || '').toLowerCase();
+    if (roleText.includes('general')) return true;
+
+    const unitNameText = String(unit.name_en || unit.name || '').toLowerCase();
+    if (unitNameText.includes('general')) return true;
+
+    const hasGeneralOption = Array.isArray(unit.options) && unit.options.some(opt => {
+        const optName = String(opt?.name_en || opt?.name || '').toLowerCase();
+        return Boolean(opt?.active) && optName.includes('general');
+    });
+    if (hasGeneralOption) return true;
+
+    return sectionName === 'characters' && isFirstCharacter;
+}
+
+function hasBsbKeyword(text) {
+    const clean = String(text || '').toLowerCase();
+    return clean.includes('battle standard bearer') || /\bbsb\b/.test(clean);
+}
+
+function detectHasBsb(unit) {
+    if (Boolean(unit.bsb || unit.isBsb || unit.hasBsb)) return true;
+    if (hasBsbKeyword(unit.name_en || unit.name)) return true;
+
+    const activeCommand = (unit.command || []).filter(c => c && c.active);
+    if (activeCommand.some(c => hasBsbKeyword(c.name_en || c.name))) return true;
+
+    const activeAddons = [
+        ...(unit.options || []),
+        ...(unit.equipment || []),
+        ...(unit.items || []).flatMap(g => [...(g.selected || []), ...(g.magic?.selected || [])])
+    ].filter(item => item && (item.active || item.amount > 0));
+
+    return activeAddons.some(item => hasBsbKeyword(item.name_en || item.name));
+}
+
+function syncLeadershipDeadStates() {
+    general_is_dead = unitBattleStates.some(u => u.isGeneral && u.currentWounds === 0);
+    bsb_is_dead = unitBattleStates.some(u => u.hasBsb && u.currentWounds === 0);
+
+    const bsbIndicator = document.getElementById('bsbDeadIndicator');
+    if (bsbIndicator) {
+        bsbIndicator.classList.toggle('hidden', !bsb_is_dead);
+    }
 }

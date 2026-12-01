@@ -14,7 +14,6 @@
 	<script src="mounts.js"></script>
 	<script src="monsters.js"></script>
 	<script src="weapons.js"></script>
-
 </head>
 <body class="min-h-screen pb-20">
 
@@ -27,26 +26,165 @@
         <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
             <div class="flex items-center gap-3">
                 <i class="fa-solid fa-book-atlas text-[#b59b6d] text-2xl"></i>
-                <h1 class="serif-header text-2xl font-black tracking-tight uppercase">TOW Dashboard </h1>
+                <h1 class="serif-header text-2xl font-black tracking-tight uppercase">TOW Dashboard</h1>
             </div>
-            <button onclick="document.getElementById('fileInput').click()" class="bg-white/10 hover:bg-white/20 border border-white/20 px-5 py-2 rounded-lg text-xs font-bold transition flex items-center gap-2">
-                <i class="fa-solid fa-file-arrow-up"></i> IMPORT OWB JSON
-            </button>
-            <input type="file" id="fileInput" class="hidden" accept=".json">
+            <div class="flex items-center gap-3">
+                <button id="playModeBtn" onclick="togglePlayMode()" class="hidden bg-[#b59b6d] hover:bg-[#a08659] text-slate-900 px-5 py-2 rounded-lg text-xs font-black uppercase tracking-wider transition flex items-center gap-2 shadow">
+                    <i class="fa-solid fa-swords"></i> <span>Enter Play Mode</span>
+                </button>
+                <button onclick="document.getElementById('fileInput').click()" class="bg-white/10 hover:bg-white/20 border border-white/20 px-5 py-2 rounded-lg text-xs font-bold transition flex items-center gap-2">
+                    <i class="fa-solid fa-file-arrow-up"></i> IMPORT OWB JSON
+                </button>
+                <input type="file" id="fileInput" class="hidden" accept=".json">
+            </div>
         </div>
     </nav>
 
     <div class="max-w-7xl mx-auto p-6 md:p-10 grid grid-cols-1 lg:grid-cols-4 gap-10">
-        <aside class="space-y-6">
-            <div id="armyMeta" class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 sticky top-24 transition-all duration-300">
-                <h3 class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4">Tactical Summary</h3>
-                <p class="text-sm text-slate-500 italic">No scrolls detected.</p>
+        <aside>
+            <div class="sticky top-24 space-y-6">
+                <div id="armyMeta" class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 transition-all duration-300">
+                    <h3 class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4">Tactical Summary</h3>
+                    <p class="text-sm text-slate-500 italic">No scrolls detected.</p>
+                </div>
+
+                <!-- Play Mode Sidebar Tracker (Hidden until Play Mode is active) -->
+                <div id="playTrackerPanel" class="hidden bg-white p-5 rounded-xl shadow-sm border-2 border-[#b59b6d] space-y-4 max-h-[calc(100vh-7.5rem)] flex flex-col">
+					<div class="border-b border-slate-100 pb-2.5 flex items-center justify-between gap-2 shrink-0">
+						<div class="flex items-center gap-2">
+							<span id="activeTurnPhaseLabel" class="serif-header text-lg font-black text-slate-800">Turn 1</span>
+							<button type="button" id="topBottomToggleBtn" onclick="toggleTopBottom()"
+								class="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded bg-amber-100 text-amber-900 hover:bg-amber-200 transition">
+								Top
+							</button>
+						</div>
+						<div class="flex items-center gap-1.5">
+							<button type="button" onclick="changeTurn(-1)" class="w-6 h-6 rounded bg-slate-100 hover:bg-slate-200 border border-slate-200 font-black text-xs text-slate-700">-</button>
+							<button type="button" onclick="changeTurn(1)" class="w-6 h-6 rounded bg-slate-100 hover:bg-slate-200 border border-slate-200 font-black text-xs text-slate-700">+</button>
+						</div>
+					</div>
+
+					<!-- Live Victory Points Preview -->
+					<div class="grid grid-cols-2 gap-2 bg-slate-50 p-2.5 rounded-lg border border-slate-100 text-center shrink-0">
+						<div>
+							<div class="text-[9px] font-black text-slate-400 uppercase">Your VP</div>
+							<div id="liveMyScore" class="serif-header text-xl font-black text-emerald-700">0</div>
+						</div>
+						<div>
+							<div class="text-[9px] font-black text-slate-400 uppercase">Enemy VP</div>
+							<div id="liveEnemyScore" class="serif-header text-xl font-black text-red-700">0</div>
+						</div>
+					</div>
+
+					<!-- Scrollable Per-Turn Top/Bot Objectives -->
+					<div class="min-h-0 flex flex-col flex-1">
+						<div class="flex justify-between items-center mb-1.5 shrink-0">
+							<span class="text-[10px] font-black text-slate-400 uppercase tracking-wider">Strategic Locations</span>
+							<span class="text-[9px] font-bold text-slate-400">You / Opp</span>
+						</div>
+						<div id="turnObjectivesList" class="space-y-1.5 overflow-y-auto pr-1 flex-1 max-h-64"></div>
+					</div>
+
+					<!-- Enemy Battle Points Input -->
+					<div class="pt-2 border-t border-slate-100 shrink-0">
+						<label class="block text-[10px] font-black text-slate-400 uppercase tracking-wider mb-1">
+							Enemy Units Destroyed (BP)
+						</label>
+						<input type="number" id="enemyKilledInput" value="0" min="0" step="5" oninput="updateLiveScores()"
+							class="w-full px-3 py-1.5 text-sm font-bold border border-slate-200 rounded-lg focus:outline-none focus:border-[#b59b6d]">
+					</div>
+
+					<button onclick="openEndGameModal()" class="w-full bg-slate-900 hover:bg-slate-800 text-white py-2.5 rounded-lg text-xs font-black uppercase tracking-widest transition shadow flex items-center justify-center gap-2 shrink-0">
+						<i class="fa-solid fa-flag-checkered text-[#b59b6d]"></i> End Game & Recap
+					</button>
+				</div>
             </div>
         </aside>
 
         <main class="lg:col-span-3">
             <div id="unitContainer" class="flex flex-col gap-4"></div>
         </main>
+    </div>
+
+    <!-- End Game Recap Modal -->
+    <div id="endGameModal" class="hidden fixed inset-0 z-[70] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden border-2 border-[#b59b6d]">
+            <!-- Top Scoreboard Banner -->
+            <div class="bg-slate-900 text-white p-6 border-b-2 border-[#b59b6d]">
+                <div class="flex justify-between items-start mb-4">
+                    <div>
+                        <div class="text-[10px] font-black text-[#b59b6d] uppercase tracking-widest">Battle Recap</div>
+                        <h2 class="serif-header text-3xl font-black uppercase">Final Victory Points</h2>
+                    </div>
+                    <button onclick="closeEndGameModal()" class="text-slate-400 hover:text-white text-2xl leading-none">&times;</button>
+                </div>
+
+                <div class="grid grid-cols-3 gap-4 bg-white/5 p-4 rounded-xl border border-white/10 text-center items-center">
+                    <div>
+                        <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Your Total</div>
+                        <div id="recapMyTotal" class="serif-header text-4xl font-black text-emerald-400">0</div>
+                        <div id="recapMyBreakdown" class="text-[10px] text-slate-400 mt-0.5">0 BP + 0 Obj</div>
+                    </div>
+                    <div>
+                        <div id="recapWinnerBadge" class="inline-block px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-[#b59b6d] text-slate-900">
+                            Draw
+                        </div>
+                        <div id="recapDiffText" class="text-[10px] text-slate-400 mt-1">Diff: 0 pts</div>
+                    </div>
+                    <div>
+                        <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Opponent Total</div>
+                        <div id="recapEnemyTotal" class="serif-header text-4xl font-black text-red-400">0</div>
+                        <div id="recapEnemyBreakdown" class="text-[10px] text-slate-400 mt-0.5">0 BP + 0 Obj</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Scrollable Objective & Bonus Entry -->
+            <div class="p-6 overflow-y-auto space-y-6">
+                <!-- Battle Points Summary -->
+                <div>
+                    <h4 class="text-xs font-black text-slate-400 uppercase tracking-widest mb-2">1. Battle Points (Slain & Fleeing Units)</h4>
+                    <div class="grid grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Your Battle Points Earned</label>
+                            <input type="number" id="recapMyBP" min="0" oninput="recalculateRecap()" class="w-full px-3 py-2 font-bold border border-slate-300 rounded-lg bg-white">
+                            <p class="text-[10px] text-slate-400 mt-1">From enemy units destroyed/fleeing</p>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Opponent Battle Points Earned</label>
+                            <input type="number" id="recapEnemyBP" min="0" oninput="recalculateRecap()" class="w-full px-3 py-2 font-bold border border-slate-300 rounded-lg bg-white">
+                            <p class="text-[10px] text-slate-400 mt-1">Auto-calculated from your dead/fleeing units</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Scenario & Secondary Objectives -->
+                <div>
+                    <h4 class="text-xs font-black text-slate-400 uppercase tracking-widest mb-2">2. Scenario & Secondary Objectives</h4>
+                    <div class="border border-slate-200 rounded-xl overflow-hidden">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100 text-[10px] font-black text-slate-500 uppercase border-b border-slate-200">
+                                    <th class="p-3">Objective / Bonus</th>
+                                    <th class="p-3 text-center w-24">Pts Each</th>
+                                    <th class="p-3 text-center w-24">You</th>
+                                    <th class="p-3 text-center w-24">Opponent</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recapObjectivesBody" class="divide-y divide-slate-100 text-xs">
+                                <!-- Populated dynamically by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-4 bg-slate-50 border-t border-slate-200 flex justify-end">
+                <button onclick="closeEndGameModal()" class="bg-slate-900 hover:bg-slate-800 text-white px-6 py-2 rounded-lg text-xs font-black uppercase tracking-wider">
+                    Done
+                </button>
+            </div>
+        </div>
     </div>
 
     <div id="drawerOverlay" class="drawer-overlay" onclick="closeDrawer()"></div>
@@ -60,7 +198,7 @@
             <iframe id="ruleFrame" src="" class="w-full h-full border-none"></iframe>
         </div>
     </div>
-<script src="script.js"></script>
 
+    <script src="script.js"></script>
 </body>
 </html>

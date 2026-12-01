@@ -284,3 +284,30 @@
         margin: 1.5rem 0 1rem 0;
     }
 }
+
+
+/* Play Mode Card States */
+.unit-card.unit-fleeing {
+    background-color: #fee2e2 !important;
+    border-color: #f87171 !important;
+    border-top-color: #dc2626 !important;
+}
+
+.unit-card.unit-dead {
+    filter: grayscale(100%);
+    opacity: 0.65;
+    background-color: #e2e8f0 !important;
+    border-top-color: #64748b !important;
+}
+
+.unit-card.unit-dead .unit-body-content {
+    display: none;
+}
+
+@media print {
+    .play-mode-controls,
+    #playTrackerPanel,
+    #endGameModal {
+        display: none !important;
+    }
+}
