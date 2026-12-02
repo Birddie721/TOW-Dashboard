@@ -1622,7 +1622,7 @@ const WEAPONS = {
         rules: "Hatred (Warriors of Chaos), Magical Attacks"
     },
 	
-	//The War of Settra's Fury Arcane Journal
+	//The War of Settra's Fury Arcane Journal (no weapons to add)
 	
 	//The Razing of Westerland Arcane Journal
 	"cackling blade": {

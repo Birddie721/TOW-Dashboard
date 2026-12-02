@@ -48,6 +48,7 @@ const MOUNT_PATCHES = {
 		"skeleton chariot": { "rules": "Dry as Dust, Impact Hits (D3), Nehekharan Undead, Open Order, Reserve Move, Swiftstride" },
 		"necrolith bone dragon": { "rules": "Close Order, Cloud of Dust, Dry as Dust, Fly (9), Indomitable (2), Large Target, Nehekharan Undead, Stomp Attacks (D6), Swiftstride, Terror" },
 		"khemrian warsphinx": { "rules": "Arrows of Asaph, Cleaving Blow (Tomb Guard Crew only), Close Order, Howdah, Indomitable (2), Khopesh (Tomb Guard Crew only), Large Target, Nehekharan Undead, Regeneration (6+), Stomp Attacks (D3), Terror" },
+		//Legacy
 		"bale taurus": { "rules": "Blazing Body, Born of Fire, Close Order, Fly (9), Furious Charge, Large Target, Stomp Attacks (D3+1), Swiftstride, Terror" },
 		"great taurus": { "rules": "Blazing Body, Born of Fire, Close Order, Fly (9), Furious Charge, Large Target, Stomp Attacks (D3), Swiftstride, Terror" },
 		"lammasu": { "rules": "Armour Bane (2), Close Order, Fly (9), Furious Charge, Large Target, Magic Resistance (-3), Sorcerous Miasma, Stomp Attacks (D3), Swiftstride, Terror" },

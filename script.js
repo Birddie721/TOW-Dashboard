@@ -1,4 +1,6 @@
 
+//Scoring per Matched Play Guide
+//--------------------------------------
 const THE_KING_IS_DEAD = 100;
 const TROPHIES_OF_WAR = 50;
 const BSB_DEAD = 50;
@@ -15,7 +17,10 @@ const DOMINATION_DOUBLE_CONTESTED = 50;
 const DOMINATION_UNCONTESTED = 100;
 
 const CONTROL_STRATEGIC_LOCATION = 30;
+//--------------------------------------
 
+//Control play features
+//--------------------------------------
 let isPlayMode = false;
 let currentTurn = 1;
 let turnHalf = 'top'; // 'top' or 'bottom'
@@ -34,132 +39,140 @@ function createEmptyTurnObjectives() {
 
 let turnObjectives = createEmptyTurnObjectives();
 let unitBattleStates = [];
+//--------------------------------------
 
-
+//Fix for units that can also be character mounts
 const MOUNT_TO_UNIT_MAP = {
 		"boar chariot": "orc boar chariot",
 		"wolf chariot": "goblin wolf chariot"
 	};
 	
+//fix for the great stag
 const MOUNT_WEAPON_MAP = {
     "great stag": "mighty antlers"
 };
+
+//Used for Unit Strength
+//--------------------------------------
+const TROOP_TYPE_NAMES = {
+	"RI": "Regular Infantry",
+	"HI": "Heavy Infantry",
+	"MI": "Monstrous Infantry",
+	"Sw": "Swarm",
+	"LCa": "Light Cavalry",
+	"HCa": "Heavy Cavalry",
+	"MCa": "Monstrous Cavalry",
+	"WB": "War Beast",
+	"MCr": "Monstrous Creature",
+	"Be": "Behemoth",
+	"WM": "War Machine",
+	"LCh": "Light Chariot",
+	"HCh": "Heavy Chariot"
+};
+
+const STRENGTH_MULTIPLIERS = {
+	"RI": 1,
+	"HI": 1,
+	"MI": 3,
+	"Sw": 3,
+	"LCa": 2,
+	"HCa": 2,
+	"MCa": 3,
+	"WB": 1,
+	"LCh": 3,
+	"HCh": 5
+};
 	
-	const TROOP_TYPE_NAMES = {
-		"RI": "Regular Infantry",
-		"HI": "Heavy Infantry",
-		"MI": "Monstrous Infantry",
-		"Sw": "Swarm",
-		"LCa": "Light Cavalry",
-		"HCa": "Heavy Cavalry",
-		"MCa": "Monstrous Cavalry",
-		"WB": "War Beast",
-		"MCr": "Monstrous Creature",
-		"Be": "Behemoth",
-		"WM": "War Machine",
-		"LCh": "Light Chariot",
-		"HCh": "Heavy Chariot"
+const RANK_AND_FILE_TYPES = ["RI", "HI", "MI", "LCa", "HCa", "MCa", "Sw", "WB"];
+//--------------------------------------
+
+
+const fileInput = document.getElementById('fileInput');
+const loadingOverlay = document.getElementById('loadingOverlay');
+
+//Gets unit information from Old World Builder
+const RULES_URL = "https://raw.githubusercontent.com/nthiebes/old-world-builder/refs/heads/main/src/components/rules-index/rules-index-export.json";
+
+fileInput.addEventListener('change', (e) => {
+	const file = e.target.files[0];
+	const reader = new FileReader();
+	reader.onload = async (ev) => {
+		try {
+			const listData = JSON.parse(ev.target.result);
+				await fetchAndDisplay(listData);
+			} catch (e) {
+				alert("Error: The file you uploaded isn't a valid OWB JSON export.");
+			}
 	};
+	reader.readAsText(file);
+});
 
-	const STRENGTH_MULTIPLIERS = {
-		"RI": 1,
-		"HI": 1,
-		"MI": 3,
-		"Sw": 3,
-		"LCa": 2,
-		"HCa": 2,
-		"MCa": 3,
-		"WB": 1,
-		"LCh": 3,
-		"HCh": 5
-	};
+async function fetchAndDisplay(listData) {
+	loadingOverlay.style.display = 'flex';
+	try {
+		const response = await fetch(RULES_URL);
+		const rulesMap = await response.json();
+		renderUI(listData, rulesMap);
+		} catch (e) {
+			console.error("Fetch error:", e);
+			alert("Could not load the rules index.");
+		} finally {
+			loadingOverlay.style.display = 'none';
+		}
+}
 	
-	const RANK_AND_FILE_TYPES = ["RI", "HI", "MI", "LCa", "HCa", "MCa", "Sw", "WB"];
-
-    const fileInput = document.getElementById('fileInput');
-    const loadingOverlay = document.getElementById('loadingOverlay');
-    const RULES_URL = "https://raw.githubusercontent.com/nthiebes/old-world-builder/refs/heads/main/src/components/rules-index/rules-index-export.json";
-
-    fileInput.addEventListener('change', (e) => {
-        const file = e.target.files[0];
-        const reader = new FileReader();
-        reader.onload = async (ev) => {
-            try {
-                const listData = JSON.parse(ev.target.result);
-                await fetchAndDisplay(listData);
-            } catch (e) {
-                alert("Error: The file you uploaded isn't a valid OWB JSON export.");
-            }
-        };
-        reader.readAsText(file);
-    });
-
-    async function fetchAndDisplay(listData) {
-        loadingOverlay.style.display = 'flex';
-        try {
-            const response = await fetch(RULES_URL);
-            const rulesMap = await response.json();
-            renderUI(listData, rulesMap);
-        } catch (e) {
-            console.error("Fetch error:", e);
-            alert("Could not load the rules index.");
-        } finally {
-            loadingOverlay.style.display = 'none';
-        }
-    }
-	
-	function calculateUnitPoints(unit) {
+function calculateUnitPoints(unit) {
     const multiplier = unit.strength || 1;
     let unitTotal = (unit.points || 0) * multiplier;
 
     // Command upgrades & command magic items
     unit.command?.forEach(c => {
-    if (!c.active) return;
+		if (!c.active) return;
 
-    unitTotal += (c.points || 0);
+		unitTotal += (c.points || 0);
 
-    const cmdAddons = [
-        ...(c.equipment || []),
-        ...(c.armor || []),
-        ...(c.options || [])
-    ];
+		const cmdAddons = [
+			...(c.equipment || []),
+			...(c.armor || []),
+			...(c.options || [])
+		];
 
-    cmdAddons.forEach(opt => {
-        if (!opt || !opt.active) return;
+		cmdAddons.forEach(opt => {
+			if (!opt || !opt.active) return;
 
-        if (Array.isArray(opt.options) && opt.options.length > 0) {
-            opt.options.forEach(subOpt => {
-                if (subOpt && subOpt.active) {
-                    const subCost = subOpt.points || 0;
-                    unitTotal += subOpt.perModel ? (subCost * multiplier) : subCost;
-                }
-            });
-        } else {
-            const cost = opt.points || 0;
-            unitTotal += opt.perModel ? (cost * multiplier) : cost;
-        }
-    });
+			if (Array.isArray(opt.options) && opt.options.length > 0) {
+				opt.options.forEach(subOpt => {
+					if (subOpt && subOpt.active) {
+						const subCost = subOpt.points || 0;
+						unitTotal += subOpt.perModel ? (subCost * multiplier) : subCost;
+					}
+				});
+			} else {
+				const cost = opt.points || 0;
+				unitTotal += opt.perModel ? (cost * multiplier) : cost;
+			}
+		});
 
-    c.items?.forEach(group => {
-        group.selected?.forEach(item => {
-            unitTotal += (item.points || 0) * (item.amount || 1);
-        });
-        group.magic?.selected?.forEach(item => {
-            unitTotal += (item.points || 0);
-        });
-    });
+		c.items?.forEach(group => {
+			group.selected?.forEach(item => {
+				unitTotal += (item.points || 0) * (item.amount || 1);
+			});
+			group.magic?.selected?.forEach(item => {
+				unitTotal += (item.points || 0);
+			});
+		});
 
-    c.magic?.selected?.forEach(m => {
-        unitTotal += (m.points || 0);
-    });
-});
+		c.magic?.selected?.forEach(m => {
+			unitTotal += (m.points || 0);
+		});
+	});
 
-    // Equipment, armor, and options (including nested sub-options)
-    const addons = [
-        ...(unit.equipment || []),
-        ...(unit.armor || []),
-        ...(unit.options || [])
-    ];
+	// Equipment, armor, and options (including nested sub-options)
+	const addons = [
+		...(unit.equipment || []),
+		...(unit.armor || []),
+		...(unit.options || [])
+	];
 
     addons.forEach(opt => {
         const stackCount = opt.stackable ? (opt.stackableCount || 0) : 0;
@@ -208,150 +221,149 @@ const MOUNT_WEAPON_MAP = {
     return unitTotal;
 }
 
-    function calculateTotalPoints(data) {
-        let total = 0;
-        ['characters', 'core', 'special', 'rare'].forEach(sec => {
-            if (data[sec]) {
-                data[sec].forEach(unit => {
-                    total += calculateUnitPoints(unit);
-                });
-            }
-        });
-        return total;
-    }
-
-    function calculateArmor(unit) {
-        let baseSave = 7;
-        let hasShield = false;
-        let hasHandWeapon = false;
-        let hasGreatWeapon = false;
-
-        const gear = [
-            ...(unit.armor || []),
-            ...(unit.equipment || []),
-            ...(unit.options || [])
-        ].filter(i => i.active);
-
-        gear.forEach(item => {
-            const n = item.name_en.toLowerCase();
-			//console.log(n + " " + unit.specialRules?.name_en);
-            if (n.includes('+')) baseSave = parseInt(n); 
-            if (n.includes("light armour")) baseSave -= 1;
-            else if (n.includes("heavy armour")) baseSave -= 2;
-            else if (n.includes("full plate")) baseSave -= 3;
-            if (n.includes("barding")) baseSave -= 1;
-            if (n.includes("shield")) hasShield = true;
-            if (n.includes("hand weapon")) hasHandWeapon = true;
-            if (n.includes("great weapon") || n.includes("great hammer")) hasGreatWeapon = true;
-        });
-		
-		const rules = [unit.specialRules?.name_en || ""];
-		rules.forEach(item => {
-			if (item.includes('armoured hide')) console.log("Armoured Hide Found");
-			item.split(',').map(r => r.trim()).filter(r => r).forEach(rule => {
-				if (rule.toLowerCase().includes('armoured hide')) {
-					const av = rule.match(/\((\d+)\)/);
-					const val = av ? Number(av[1]) : 0;
-					baseSave -= val;
-				}
+function calculateTotalPoints(data) {
+	let total = 0;
+	['characters', 'core', 'special', 'rare'].forEach(sec => {
+		if (data[sec]) {
+			data[sec].forEach(unit => {
+				total += calculateUnitPoints(unit);
 			});
-		});
-
-        const saveShield = Math.max(2, baseSave - (hasShield ? 1 : 0));
-        const saveGW = Math.max(2, baseSave);
-
-        if (hasShield && hasGreatWeapon) {
-            return { 
-                value: `${saveShield}+/${saveGW}+`, 
-                canParry: hasShield && hasHandWeapon, 
-                note: `<div class="tactical-note">Shield vs Shoot. Combat: ${saveGW}+ (GW) or ${saveShield}+ (HW&S).</div>` 
-            };
-        }
-        return { value: saveShield > 6 ? "-" : saveShield + "+", canParry: hasShield && hasHandWeapon, note: "" };
-    }
-
-    function renderUI(data, rulesMap) {
-        const container = document.getElementById('unitContainer');
-        const metaBox = document.getElementById('armyMeta');
-        container.innerHTML = '';
-		isPlayMode = false;
-		currentTurn = 1;
-		turnHalf = 'top';
-		unitBattleStates = [];
-		syncTurnDisplay();
-		const playBtn = document.getElementById('playModeBtn');
-		if (playBtn) {
-			playBtn.classList.remove('hidden');
-			playBtn.innerHTML = `<i class="fa-solid fa-swords"></i> <span>Enter Play Mode</span>`;
-			playBtn.className = "bg-[#b59b6d] hover:bg-[#a08659] text-slate-900 px-5 py-2 rounded-lg text-xs font-black uppercase tracking-wider transition flex items-center gap-2 shadow";
 		}
-		document.getElementById('playTrackerPanel')?.classList.add('hidden');
+	});
+	return total;
+}
+
+function calculateArmor(unit) {
+	let baseSave = 7;
+	let hasShield = false;
+	let hasHandWeapon = false;
+	let hasGreatWeapon = false;
+
+	const gear = [
+		...(unit.armor || []),
+		...(unit.equipment || []),
+		...(unit.options || [])
+	].filter(i => i.active);
+
+	gear.forEach(item => {
+		const n = item.name_en.toLowerCase();
+		if (n.includes('+')) baseSave = parseInt(n); 
+		if (n.includes("light armour")) baseSave -= 1;
+		else if (n.includes("heavy armour")) baseSave -= 2;
+		else if (n.includes("full plate")) baseSave -= 3;
+		if (n.includes("barding")) baseSave -= 1;
+		if (n.includes("shield")) hasShield = true;
+		if (n.includes("hand weapon")) hasHandWeapon = true;
+		if (n.includes("great weapon") || n.includes("great hammer")) hasGreatWeapon = true;
+	});
+		
+	const rules = [unit.specialRules?.name_en || ""];
+	rules.forEach(item => {
+		if (item.includes('armoured hide')) console.log("Armoured Hide Found");
+		item.split(',').map(r => r.trim()).filter(r => r).forEach(rule => {
+			if (rule.toLowerCase().includes('armoured hide')) {
+				const av = rule.match(/\((\d+)\)/);
+				const val = av ? Number(av[1]) : 0;
+				baseSave -= val;
+			}
+		});
+	});
+
+	const saveShield = Math.max(2, baseSave - (hasShield ? 1 : 0));
+	const saveGW = Math.max(2, baseSave);
+
+	if (hasShield && hasGreatWeapon) {
+		return { 
+			value: `${saveShield}+/${saveGW}+`, 
+			canParry: hasShield && hasHandWeapon, 
+			note: `<div class="tactical-note">Shield vs Shoot. Combat: ${saveGW}+ (GW) or ${saveShield}+ (HW&S).</div>` 
+		};
+	}
+	return { value: saveShield > 6 ? "-" : saveShield + "+", canParry: hasShield && hasHandWeapon, note: "" };
+}
+
+function renderUI(data, rulesMap) {
+	const container = document.getElementById('unitContainer');
+	const metaBox = document.getElementById('armyMeta');
+	container.innerHTML = '';
+	isPlayMode = false;
+	currentTurn = 1;
+	turnHalf = 'top';
+	unitBattleStates = [];
+	syncTurnDisplay();
+	const playBtn = document.getElementById('playModeBtn');
+	if (playBtn) {
+		playBtn.classList.remove('hidden');
+		playBtn.innerHTML = `<i class="fa-solid fa-swords"></i> <span>Enter Play Mode</span>`;
+		playBtn.className = "bg-[#b59b6d] hover:bg-[#a08659] text-slate-900 px-5 py-2 rounded-lg text-xs font-black uppercase tracking-wider transition flex items-center gap-2 shadow";
+	}
+	document.getElementById('playTrackerPanel')?.classList.add('hidden');
         
-        const actualTotal = calculateTotalPoints(data);
-        const maxPoints = data.points;
-        const isOver = actualTotal > maxPoints;
+	const actualTotal = calculateTotalPoints(data);
+	const maxPoints = data.points;
+	const isOver = actualTotal > maxPoints;
 
-        metaBox.className = `bg-white p-6 rounded-xl shadow-sm border sticky top-24 transition-all duration-300 ${isOver ? 'points-error-glow' : 'border-slate-200'}`;
+	metaBox.className = `bg-white p-6 rounded-xl shadow-sm border sticky top-24 transition-all duration-300 ${isOver ? 'points-error-glow' : 'border-slate-200'}`;
         
-        metaBox.innerHTML = `
-            <h3 class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Tactical Summary</h3>
-            <div class="text-3xl serif-header font-black ${isOver ? 'text-red-600' : 'text-slate-800'}">${actualTotal} pts</div>
-            <div class="text-[10px] font-bold uppercase tracking-widest ${isOver ? 'text-red-400' : 'text-slate-400'} mb-4">
-                Limit: ${maxPoints} pts ${isOver ? '<br><span class="text-red-600 font-black">[OVER LIMIT]</span>' : ''}
-            </div>
-            <div class="text-xs uppercase font-bold text-[#b59b6d] tracking-widest">${data.army.replace(/-/g, ' ')}</div>
-        `;
+	metaBox.innerHTML = `
+		<h3 class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Tactical Summary</h3>
+		<div class="text-3xl serif-header font-black ${isOver ? 'text-red-600' : 'text-slate-800'}">${actualTotal} pts</div>
+		<div class="text-[10px] font-bold uppercase tracking-widest ${isOver ? 'text-red-400' : 'text-slate-400'} mb-4">
+			Limit: ${maxPoints} pts ${isOver ? '<br><span class="text-red-600 font-black">[OVER LIMIT]</span>' : ''}
+		</div>
+		<div class="text-xs uppercase font-bold text-[#b59b6d] tracking-widest">${data.army.replace(/-/g, ' ')}</div>
+	`;
 
-        const getRulesHtml = (rawRulesString) => {
-    if (!rawRulesString) return "";
-    return rawRulesString.split(',').map(r => r.trim()).filter(r => r).map(r => {
-        // 1. Clean the raw string of trailing asterisks (e.g., "Aquatic**" -> "Aquatic")
-        const cleanR = r.replace(/\*+$/, '');
+	const getRulesHtml = (rawRulesString) => {
+		if (!rawRulesString) return "";
+		return rawRulesString.split(',').map(r => r.trim()).filter(r => r).map(r => {
+			// 1. Clean the raw string of trailing asterisks (e.g., "Aquatic**" -> "Aquatic")
+			const cleanR = r.replace(/\*+$/, '');
 
-        // 2. Keep display name mostly as-is (using cleaned version)
-        const displayName = cleanR.replace(/\{([^}]*)\}/g, (match, p1) => {
-            const capitalized = p1.charAt(0).toUpperCase() + p1.slice(1);
-            return `(${capitalized})`;
-        });
+			// 2. Keep display name mostly as-is (using cleaned version)
+			const displayName = cleanR.replace(/\{([^}]*)\}/g, (match, p1) => {
+				const capitalized = p1.charAt(0).toUpperCase() + p1.slice(1);
+				return `(${capitalized})`;
+			});
 
-        // 3. Create the cleanKey for rulesMap lookup
-        let cleanKey = cleanR
-            .replace(/\(\d+\+?\)/g, '')   
-            .replace(/[\{\}\(\)]/g, '')   
-            .replace(/\s+/g, ' ')         
-            .toLowerCase()
-            .trim();
+			// 3. Create the cleanKey for rulesMap lookup
+			let cleanKey = cleanR
+				.replace(/\(\d+\+?\)/g, '')   
+				.replace(/[\{\}\(\)]/g, '')   
+				.replace(/\s+/g, ' ')         
+				.toLowerCase()
+				.trim();
 
-        const genericKey = cleanR.split(/[\{\(]/)[0].toLowerCase().trim();
+			const genericKey = cleanR.split(/[\{\(]/)[0].toLowerCase().trim();
 
-        // 4. Special Case: Magic Levels
-        let manualPath = null;
-        if (/^level\s+\d+\s+wizard$/i.test(cleanKey)) {
-            manualPath = "magic/levels-of-wizardry";
-        }
+			// 4. Special Case: Magic Levels
+			let manualPath = null;
+			if (/^level\s+\d+\s+wizard$/i.test(cleanKey)) {
+				manualPath = "magic/levels-of-wizardry";
+			}
 
-        // Lookup: Use manualPath if found, otherwise check rulesMap
-        const ruleUrl = manualPath || (rulesMap[cleanKey] || rulesMap[genericKey] || {}).url;
+			// Lookup: Use manualPath if found, otherwise check rulesMap
+			const ruleUrl = manualPath || (rulesMap[cleanKey] || rulesMap[genericKey] || {}).url;
 
-        return `
-            <button onclick="openRule('${displayName.replace(/'/g, "\\'")}', '${ruleUrl || null}')" 
-                class="text-[10px] bg-white px-2 py-0.5 rounded border border-slate-200 font-bold text-slate-500 hover:text-slate-900 transition shadow-sm whitespace-nowrap">
-                ${displayName}
-            </button>`;
-    }).join('');
-};
+			return `
+				<button onclick="openRule('${displayName.replace(/'/g, "\\'")}', '${ruleUrl || null}')" 
+					class="text-[10px] bg-white px-2 py-0.5 rounded border border-slate-200 font-bold text-slate-500 hover:text-slate-900 transition shadow-sm whitespace-nowrap">
+					${displayName}
+				</button>`;
+		}).join('');
+	};
 
-        const getStatsHtml = (targetEntry, targetName, armorObj, isMount = false, showAll = false) => {
-			if (targetName.toLowerCase().includes("oathstone")) return "";
-            if (!targetEntry || !targetEntry.stats) return `<div class="text-xs text-red-400 italic">Stats not found for ${targetName}</div>`;
-            return targetEntry.stats
-				.filter((s, index) => {
-            // Always show the first profile (index 0)
-            if (index === 0) return true;
-            // Show subsequent profiles only if showAll is true
-            return showAll;
+	const getStatsHtml = (targetEntry, targetName, armorObj, isMount = false, showAll = false) => {
+		if (targetName.toLowerCase().includes("oathstone")) return "";
+		if (!targetEntry || !targetEntry.stats) return `<div class="text-xs text-red-400 italic">Stats not found for ${targetName}</div>`;
+		return targetEntry.stats
+			.filter((s, index) => {
+			// Always show the first profile (index 0)
+			if (index === 0) return true;
+			// Show subsequent profiles only if showAll is true
+			return showAll;
         })
-				.map(s => `
+			.map(s => `
                 <div class="mb-3">
                     <div class="text-[10px] font-black text-slate-400 uppercase mb-1 flex items-center gap-2">
                         ${s.Name || targetName} ${(!isMount && armorObj.canParry) ? `<span onclick="openRule('Parry', 'troop-types-in-detail/parry')" class="parry-badge">Parry</span>` : ''}
@@ -364,346 +376,346 @@ const MOUNT_WEAPON_MAP = {
                     </div>
                 </div>
             `).join('');
-        };
+	};
 
-        ['characters', 'core', 'special', 'rare'].forEach(sec => {
-            if (!data[sec] || data[sec].length === 0) return;
-            const sectionDiv = document.createElement('div');
-            sectionDiv.className = "section-divider";
-            sectionDiv.innerHTML = `<div class="section-line"></div><h3>${sec}</h3><div class="section-line"></div>`;
-            container.appendChild(sectionDiv);
+	['characters', 'core', 'special', 'rare'].forEach(sec => {
+		if (!data[sec] || data[sec].length === 0) return;
+		const sectionDiv = document.createElement('div');
+		sectionDiv.className = "section-divider";
+		sectionDiv.innerHTML = `<div class="section-line"></div><h3>${sec}</h3><div class="section-line"></div>`;
+		container.appendChild(sectionDiv);
 
-            data[sec].forEach(unit => {
-                const rawName = unit.name_en || unit.name;
-                const displayName = rawName.replace(/\{[^}]*\}/g, '').split('.')[0].trim();
+		data[sec].forEach(unit => {
+			const rawName = unit.name_en || unit.name;
+			const displayName = rawName.replace(/\{[^}]*\}/g, '').split('.')[0].trim();
                 
-                let lookupKey = rawName.toLowerCase()
-                                .replace(/\{|\}/g, '') // remove {en} etc
-                                .replace(/[\(\)]/g, '')     // remove parentheses for Cannon (Dwarfs) -> Cannon Dwarfs
-                                .replace(/\s+/g, ' ')      // normalize spaces
-                                .trim();
+			let lookupKey = rawName.toLowerCase()
+				.replace(/\{|\}/g, '') // remove {en} etc
+				.replace(/[\(\)]/g, '')     // remove parentheses for Cannon (Dwarfs) -> Cannon Dwarfs
+				.replace(/\s+/g, ' ')      // normalize spaces
+				.trim();
 
-                let entry = rulesMap[lookupKey];
+			let entry = rulesMap[lookupKey];
                 
-                if (!entry) {
-                   const fallbacks = [
-                       lookupKey.replace(/s$/, ''), // try singular
-                       displayName.toLowerCase(),   // try shortened name
-                       `${displayName.toLowerCase()} dwarfs` // manual suffix
-                   ];
-                   for (let fb of fallbacks) {
-                       if (rulesMap[fb]) {
-                           entry = rulesMap[fb];
-                           break;
-                       }
-                   }
-                }
-				
-				const troopTypeCode = entry ? entry.troopType : null;
-				const troopTypeName = TROOP_TYPE_NAMES[troopTypeCode] || troopTypeCode || "Unknown Type";
-				
-				const isRankAndFile = RANK_AND_FILE_TYPES.includes(troopTypeCode);
-				
-				
-
-                let mountEntry = null;
-                let mountName = "";
-                let finalMountRules = "";
-
-                if (unit.mounts && Array.isArray(unit.mounts)) {
-                    const selectedMount = unit.mounts.find(m => m.active === true);
-                    if (selectedMount && !selectedMount.name_en.toLowerCase().includes("on foot")) {
-                        mountName = selectedMount.name_en.replace(/\{([^}]*)\}/g, '$1').split('.')[0].trim();
-                        const mountKey = mountName.toLowerCase().trim();
-                        mountEntry = rulesMap[mountKey];
-						if (!mountEntry && MOUNT_TO_UNIT_MAP[mountKey]) {
-							const mappedKey = MOUNT_TO_UNIT_MAP[mountKey];
-							mountEntry = rulesMap[mappedKey];
-						}
-                        const patch = MOUNT_PATCHES[mountKey];
-                        if (patch) {
-                            finalMountRules = patch.rules;
-                        } else if (mountEntry) {
-                            finalMountRules = mountEntry.specialRules?.name_en || mountEntry.specialRules || "";
-                        }
-                    }
-                }
-
-                const activeCommand = (unit.command || []).filter(c => c.active);
-				const isChampion = activeCommand.some(c => {
-					const name = c.name_en.toLowerCase();
-					return !name.includes("musician") && !name.includes("standard bearer");
-				});
-                const commandList = activeCommand.map(c => c.name_en).join(", ");
-                const armor = calculateArmor(unit);
-                const commandGear = (unit.command || [])
-					.filter(c => c.active)
-					.flatMap(c => [
-						...(c.equipment || []),
-						...(c.armor || []),
-						...(c.options || [])
-					])
-					.filter(i => i && i.active)
-					.flatMap(i => {
-						if (Array.isArray(i.options) && i.options.length > 0) {
-							return i.options.filter(sub => sub && sub.active).map(sub => sub.name_en);
-						}
-						return [i.name_en];
-				})
-					.filter(Boolean);
-
-				
-				function formatUniqueGearList(names) {
-					const seen = new Set();
-					const result = [];
-
-					names.forEach(raw => {
-						if (!raw) return;
-						const display = String(raw).trim();
-						if (!display) return;
-
-						// Normalize case, punctuation/spacing, and trailing 's' so "Crossbows" matches "crossbow"
-						const key = display
-							.toLowerCase()
-							.replace(/\{[^}]*\}/g, "")
-							.replace(/\s+/g, " ")
-							.trim()
-							.replace(/s$/, "");
-
-						if (!seen.has(key)) {
-							seen.add(key);
-							result.push(display);
-						}
-					});
-
-					return result.join(", ");
-}
-				const isGearActive = (i) => Boolean(i && i.active) || (Boolean(i && i.stackable) && (i.stackableCount || 0) > 0);
-
-				const NON_GEAR_OPTION_NAMES = new Set(["formation", "mark of chaos", "wizard", "chaotic cult"]);
-
-				const unitGear = [
-					...(unit.equipment || []),
-					...(unit.armor || []),
-					...(unit.options || []).filter(opt => {
-						const cleanName = (opt?.name_en || "").toLowerCase().trim();
-						return !NON_GEAR_OPTION_NAMES.has(cleanName);
-					})
-]
-					.filter(isGearActive)
-					.map(i => {
-						if (!i.name_en) return "";
-						return i.stackable ? `${i.name_en} x${i.stackableCount || 0}` : i.name_en;
-					})
-					.filter(Boolean);
-
-				const equip = formatUniqueGearList([...unitGear, ...commandGear]);
-
-                let magicItemsList = [];
-                if (unit.items && Array.isArray(unit.items)) {
-                    unit.items.forEach(cat => { 
-                        if (cat.selected) magicItemsList = [...magicItemsList, ...cat.selected]; 
-                    });
-                }
-                unit.command?.forEach(c => {
-                    if (c.active && c.magic && c.magic.selected) {
-                        magicItemsList = [...magicItemsList, ...c.magic.selected];
-                    }
-                });
-
-                const groupedMagicItems = new Map();
-
-magicItemsList.forEach(item => {
-    if (!item) return;
-    const label = item.name_en || item.name || "";
-    if (!label) return;
-
-    const key = (item.name || label).toLowerCase().trim();
-    const qty = Number(item.amount) > 0 ? Number(item.amount) : 1;
-
-    if (groupedMagicItems.has(key)) {
-        groupedMagicItems.get(key).qty += qty;
-    } else {
-        groupedMagicItems.set(key, { item, label, key, qty });
-    }
-});
-
-const magicHtml = Array.from(groupedMagicItems.values()).map(({ item, label, key, qty }) => {
-    const safeLabel = String(label).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
-    const slug = key.replace(/['’]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-    const itemUrl = rulesMap[key] ? rulesMap[key].url : `magic-item/${slug}`;
-    const qtySuffix = qty > 1 ? ` <span class="text-slate-500 font-normal">x${qty}</span>` : "";
-    return `<button onclick="openRule('${safeLabel}', '${itemUrl}')" class="underline decoration-dotted hover:text-[#b59b6d] font-bold">${label}${qtySuffix}</button>`;
-}).join(', ');
-				
-				const showFullProfiles = !isRankAndFile || activeCommand.some(c => {
-					const name = c.name_en.toLowerCase();
-					return !name.includes("musician") && !name.includes("standard bearer");
-				});
-
-                const unitStatsHtml = getStatsHtml(entry, displayName, armor, false, showFullProfiles);
-				const mainMonsterWeapons = getMonsterWeaponsHtml(displayName, rulesMap);
-				const unitWeaponsHtml = getUnitWeaponsHtml(unit, rulesMap);
-				
-				let rulesArray = [unit.specialRules?.name_en || ""];
-				
-				
-
-
-				if (unit.options) {
-					unit.options.forEach(opt => {
-						if (opt.active) {
-							if (opt.options) {
-								opt.options.forEach(subOpt => {
-									const subName = (subOpt.name_en || "").trim();
-									if (subOpt.active && subName && subName.toLowerCase() !== "none") {
-										rulesArray.push(subName);
-									}
-								});
-							} else {
-								const optName = (opt.name_en || "").trim();
-								if (optName && optName.toLowerCase() !== "none") {
-									rulesArray.push(optName);
-								}
-							}
-						}
-					});
-				}
-				
-				if (unit.activeLore) {
-					const formattedLore = String(unit.activeLore)
-						.replace(/[-_]+/g, " ")
-						.trim()
-						.replace(/\b\w/g, ch => ch.toUpperCase());
-
-					if (formattedLore) {
-						rulesArray.push(formattedLore);
+			if (!entry) {
+				const fallbacks = [
+					lookupKey.replace(/s$/, ''), // try singular
+					displayName.toLowerCase(),   // try shortened name
+					`${displayName.toLowerCase()} dwarfs` // manual suffix
+				];
+				for (let fb of fallbacks) {
+					if (rulesMap[fb]) {
+						entry = rulesMap[fb];
+						break;
 					}
 				}
-
+			}
 				
-				const combinedRulesString = rulesArray.filter(r => r).join(', ');
-                const unitRulesHtml = getRulesHtml(combinedRulesString);
-                
-                let mountBlockHtml = "";
-                if (mountEntry) {
-                    const mountRulesHtml = getRulesHtml(finalMountRules);
-                    
-                    const mountStatsContent = getStatsHtml(mountEntry, mountName, armor, true, true);
-
-
-                    const baseMountWeapons = getMonsterWeaponsHtml(mountName, rulesMap);
-                    const mountWeaponProfile = getMountWeaponHtml(mountName, rulesMap);
-
-                    mountBlockHtml = `
-                        <div class="mt-4 pt-4 border-t-2 border-dashed border-slate-200">
-                            <div class="text-[10px] font-bold text-[#b59b6d] uppercase mb-2 tracking-widest">Mount: ${mountName}</div>
-                            ${mountStatsContent}
-                            <div class="flex flex-wrap gap-1 mt-2">${mountRulesHtml}</div>
-                            ${baseMountWeapons}
-                            ${mountWeaponProfile}
-                        </div>`;
-                }
-
-                const multiplier = unit.strength || 1;
-                const unitTotalPoints = calculateUnitPoints(unit);
+			const troopTypeCode = entry ? entry.troopType : null;
+			const troopTypeName = TROOP_TYPE_NAMES[troopTypeCode] || troopTypeCode || "Unknown Type";
 				
-				let usmultiplier = STRENGTH_MULTIPLIERS[troopTypeCode] || 1;
-				if (troopTypeCode === "BE" || troopTypeCode === "MB") {
-					const startingWounds = entry?.stats?.[0]?.W;
-					usmultiplier = parseInt(startingWounds) || 1; 
+			const isRankAndFile = RANK_AND_FILE_TYPES.includes(troopTypeCode);
+				
+				
+
+			let mountEntry = null;
+			let mountName = "";
+			let finalMountRules = "";
+
+			if (unit.mounts && Array.isArray(unit.mounts)) {
+				const selectedMount = unit.mounts.find(m => m.active === true);
+				if (selectedMount && !selectedMount.name_en.toLowerCase().includes("on foot")) {
+					mountName = selectedMount.name_en.replace(/\{([^}]*)\}/g, '$1').split('.')[0].trim();
+					const mountKey = mountName.toLowerCase().trim();
+					mountEntry = rulesMap[mountKey];
+					if (!mountEntry && MOUNT_TO_UNIT_MAP[mountKey]) {
+						const mappedKey = MOUNT_TO_UNIT_MAP[mountKey];
+						mountEntry = rulesMap[mappedKey];
+					}
+					const patch = MOUNT_PATCHES[mountKey];
+					if (patch) {
+						finalMountRules = patch.rules;
+					} else if (mountEntry) {
+						finalMountRules = mountEntry.specialRules?.name_en || mountEntry.specialRules || "";
+					}
 				}
-				const calculatedUnitStrength = (unit.strength || 1) * usmultiplier;
-				
-				const unitIdx = unitBattleStates.length;
-				const woundsPerModel = parseInt(entry?.stats?.[0]?.W, 10) || 1;
-				const startingTotalWounds = (unit.strength || 1) * woundsPerModel;
-				const isFirstCharacter = sec === 'characters' && !unitBattleStates.some(u => u.section === 'characters');
-				const isUnitGeneral = detectIsGeneral(unit, sec, isFirstCharacter);
+			}
 
-				unitBattleStates.push({
-					id: unitIdx,
-					name: displayName,
-					section: sec,
-					points: unitTotalPoints,
-					maxWounds: startingTotalWounds,
-					currentWounds: startingTotalWounds,
-					fleeing: false,
-					isGeneral: isUnitGeneral,
-					hasBsb: detectHasBsb(unit)
+			const activeCommand = (unit.command || []).filter(c => c.active);
+			const isChampion = activeCommand.some(c => {
+				const name = c.name_en.toLowerCase();
+				return !name.includes("musician") && !name.includes("standard bearer");
+			});
+			const commandList = activeCommand.map(c => c.name_en).join(", ");
+			const armor = calculateArmor(unit);
+			const commandGear = (unit.command || [])
+				.filter(c => c.active)
+				.flatMap(c => [
+					...(c.equipment || []),
+					...(c.armor || []),
+					...(c.options || [])
+				])
+				.filter(i => i && i.active)
+				.flatMap(i => {
+					if (Array.isArray(i.options) && i.options.length > 0) {
+						return i.options.filter(sub => sub && sub.active).map(sub => sub.name_en);
+					}
+					return [i.name_en];
+				})
+				.filter(Boolean);
+
+				
+			function formatUniqueGearList(names) {
+				const seen = new Set();
+				const result = [];
+
+				names.forEach(raw => {
+					if (!raw) return;
+					const display = String(raw).trim();
+					if (!display) return;
+
+					// Normalize case, punctuation/spacing, and trailing 's' so "Crossbows" matches "crossbow"
+					const key = display
+						.toLowerCase()
+						.replace(/\{[^}]*\}/g, "")
+						.replace(/\s+/g, " ")
+						.trim()
+						.replace(/s$/, "");
+
+					if (!seen.has(key)) {
+						seen.add(key);
+						result.push(display);
+					}
 				});
+
+				return result.join(", ");
+			}
+			const isGearActive = (i) => Boolean(i && i.active) || (Boolean(i && i.stackable) && (i.stackableCount || 0) > 0);
+
+			const NON_GEAR_OPTION_NAMES = new Set(["formation", "mark of chaos", "wizard", "chaotic cult"]);
+
+			const unitGear = [
+				...(unit.equipment || []),
+				...(unit.armor || []),
+				...(unit.options || []).filter(opt => {
+					const cleanName = (opt?.name_en || "").toLowerCase().trim();
+					return !NON_GEAR_OPTION_NAMES.has(cleanName);
+				})
+			]
+				.filter(isGearActive)
+				.map(i => {
+					if (!i.name_en) return "";
+						return i.stackable ? `${i.name_en} x${i.stackableCount || 0}` : i.name_en;
+				})
+				.filter(Boolean);
+
+			const equip = formatUniqueGearList([...unitGear, ...commandGear]);
+
+			let magicItemsList = [];
+			if (unit.items && Array.isArray(unit.items)) {
+				unit.items.forEach(cat => { 
+					if (cat.selected) magicItemsList = [...magicItemsList, ...cat.selected]; 
+				});
+			}
+			unit.command?.forEach(c => {
+				if (c.active && c.magic && c.magic.selected) {
+					magicItemsList = [...magicItemsList, ...c.magic.selected];
+				}
+			});
+
+			const groupedMagicItems = new Map();
+
+			magicItemsList.forEach(item => {
+				if (!item) return;
+				const label = item.name_en || item.name || "";
+				if (!label) return;
+
+				const key = (item.name || label).toLowerCase().trim();
+				const qty = Number(item.amount) > 0 ? Number(item.amount) : 1;
+
+				if (groupedMagicItems.has(key)) {
+					groupedMagicItems.get(key).qty += qty;
+				} else {
+					groupedMagicItems.set(key, { item, label, key, qty });
+				}
+			});
+
+			const magicHtml = Array.from(groupedMagicItems.values()).map(({ item, label, key, qty }) => {
+				const safeLabel = String(label).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+				const slug = key.replace(/['’]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+				const itemUrl = rulesMap[key] ? rulesMap[key].url : `magic-item/${slug}`;
+				const qtySuffix = qty > 1 ? ` <span class="text-slate-500 font-normal">x${qty}</span>` : "";
+				return `<button onclick="openRule('${safeLabel}', '${itemUrl}')" class="underline decoration-dotted hover:text-[#b59b6d] font-bold">${label}${qtySuffix}</button>`;
+			}).join(', ');
 				
-                const card = document.createElement('div');
-				card.id = `unit-card-${unitIdx}`;
-				card.className = "unit-card shadow-sm mb-4";
-				card.innerHTML = `
-					<div class="unit-header-block">
-						<div>
-							<div class="flex items-center gap-3 flex-wrap">
-								<button onclick="openRule('${displayName}', '${entry ? entry.url : null}')" class="serif-header text-3xl font-black text-slate-800 hover:text-[#b59b6d] text-left leading-none">${displayName}</button>
-								<span id="unit-status-badge-${unitIdx}" class="hidden text-[10px] font-black uppercase px-2 py-0.5 rounded"></span>
-							</div>
-							<div class="flex items-center gap-3 mt-1 flex-wrap">
-								<div class="text-xs font-bold text-slate-400">${unit.strength || 1} Models</div>
-								<div class="h-3 w-[1px] bg-slate-300"></div>
-								<div class="text-xs font-bold text-indigo-500">${troopTypeName}</div>
-								<div class="h-3 w-[1px] bg-slate-300"></div>
-								<div class="text-xs font-bold text-slate-600">Unit Strength: ${calculatedUnitStrength}</div>
-								<div class="h-3 w-[1px] bg-slate-300"></div>
-								<div class="text-xs font-black text-[#b59b6d]">${unitTotalPoints} pts</div>
-							</div>
+			const showFullProfiles = !isRankAndFile || activeCommand.some(c => {
+				const name = c.name_en.toLowerCase();
+				return !name.includes("musician") && !name.includes("standard bearer");
+			});
+
+			const unitStatsHtml = getStatsHtml(entry, displayName, armor, false, showFullProfiles);
+			const mainMonsterWeapons = getMonsterWeaponsHtml(displayName, rulesMap);
+			const unitWeaponsHtml = getUnitWeaponsHtml(unit, rulesMap);
+				
+			let rulesArray = [unit.specialRules?.name_en || ""];
+				
+				
+
+
+			if (unit.options) {
+				unit.options.forEach(opt => {
+					if (opt.active) {
+						if (opt.options) {
+							opt.options.forEach(subOpt => {
+								const subName = (subOpt.name_en || "").trim();
+								if (subOpt.active && subName && subName.toLowerCase() !== "none") {
+									rulesArray.push(subName);
+								}
+							});
+						} else {
+							const optName = (opt.name_en || "").trim();
+							if (optName && optName.toLowerCase() !== "none") {
+								rulesArray.push(optName);
+							}
+						}
+					}
+				});
+			}
+				
+			if (unit.activeLore) {
+				const formattedLore = String(unit.activeLore)
+					.replace(/[-_]+/g, " ")
+					.trim()
+					.replace(/\b\w/g, ch => ch.toUpperCase());
+
+				if (formattedLore) {
+					rulesArray.push(formattedLore);
+				}
+			}
+
+				
+			const combinedRulesString = rulesArray.filter(r => r).join(', ');
+			const unitRulesHtml = getRulesHtml(combinedRulesString);
+                
+			let mountBlockHtml = "";
+			if (mountEntry) {
+				const mountRulesHtml = getRulesHtml(finalMountRules);
+                    
+				const mountStatsContent = getStatsHtml(mountEntry, mountName, armor, true, true);
+
+
+				const baseMountWeapons = getMonsterWeaponsHtml(mountName, rulesMap);
+				const mountWeaponProfile = getMountWeaponHtml(mountName, rulesMap);
+
+				mountBlockHtml = `
+					<div class="mt-4 pt-4 border-t-2 border-dashed border-slate-200">
+					<div class="text-[10px] font-bold text-[#b59b6d] uppercase mb-2 tracking-widest">Mount: ${mountName}</div>
+						${mountStatsContent}
+						<div class="flex flex-wrap gap-1 mt-2">${mountRulesHtml}</div>
+						${baseMountWeapons}
+						${mountWeaponProfile}
+					</div>`;
+			}
+
+			const multiplier = unit.strength || 1;
+			const unitTotalPoints = calculateUnitPoints(unit);
+				
+			let usmultiplier = STRENGTH_MULTIPLIERS[troopTypeCode] || 1;
+			if (troopTypeCode === "BE" || troopTypeCode === "MB") {
+				const startingWounds = entry?.stats?.[0]?.W;
+				usmultiplier = parseInt(startingWounds) || 1; 
+			}
+			const calculatedUnitStrength = (unit.strength || 1) * usmultiplier;
+				
+			const unitIdx = unitBattleStates.length;
+			const woundsPerModel = parseInt(entry?.stats?.[0]?.W, 10) || 1;
+			const startingTotalWounds = (unit.strength || 1) * woundsPerModel;
+			const isFirstCharacter = sec === 'characters' && !unitBattleStates.some(u => u.section === 'characters');
+			const isUnitGeneral = detectIsGeneral(unit, sec, isFirstCharacter);
+
+			unitBattleStates.push({
+				id: unitIdx,
+				name: displayName,
+				section: sec,
+				points: unitTotalPoints,
+				maxWounds: startingTotalWounds,
+				currentWounds: startingTotalWounds,
+				fleeing: false,
+				isGeneral: isUnitGeneral,
+				hasBsb: detectHasBsb(unit)
+			});
+				
+			const card = document.createElement('div');
+			card.id = `unit-card-${unitIdx}`;
+			card.className = "unit-card shadow-sm mb-4";
+			card.innerHTML = `
+				<div class="unit-header-block">
+					<div>
+						<div class="flex items-center gap-3 flex-wrap">
+							<button onclick="openRule('${displayName}', '${entry ? entry.url : null}')" class="serif-header text-3xl font-black text-slate-800 hover:text-[#b59b6d] text-left leading-none">${displayName}</button>
+							<span id="unit-status-badge-${unitIdx}" class="hidden text-[10px] font-black uppercase px-2 py-0.5 rounded"></span>
 						</div>
-						<div class="text-right unit-details-row max-w-[50%]">
-							${commandList ? `<div><strong>Command:</strong> ${commandList}</div>` : ''}
-							<div><strong>Equipment:</strong> ${equip || 'None'}</div>
-							${magicHtml ? `<div><strong>Magic Items:</strong> ${magicHtml}</div>` : ''}
+						<div class="flex items-center gap-3 mt-1 flex-wrap">
+							<div class="text-xs font-bold text-slate-400">${unit.strength || 1} Models</div>
+							<div class="h-3 w-[1px] bg-slate-300"></div>
+							<div class="text-xs font-bold text-indigo-500">${troopTypeName}</div>
+							<div class="h-3 w-[1px] bg-slate-300"></div>
+							<div class="text-xs font-bold text-slate-600">Unit Strength: ${calculatedUnitStrength}</div>
+							<div class="h-3 w-[1px] bg-slate-300"></div>
+							<div class="text-xs font-black text-[#b59b6d]">${unitTotalPoints} pts</div>
 						</div>
 					</div>
+					<div class="text-right unit-details-row max-w-[50%]">
+						${commandList ? `<div><strong>Command:</strong> ${commandList}</div>` : ''}
+						<div><strong>Equipment:</strong> ${equip || 'None'}</div>
+						${magicHtml ? `<div><strong>Magic Items:</strong> ${magicHtml}</div>` : ''}
+					</div>
+				</div>
 
-					<!-- Play Mode Wounds & Fleeing Bar (Hidden until Play Mode is active) -->
-					<div class="play-mode-controls hidden mb-3 p-2.5 bg-white/80 rounded-lg border border-slate-200 flex flex-wrap items-center justify-between gap-3">
-						<div class="flex items-center gap-2">
-							<span class="text-[10px] font-black text-slate-500 uppercase tracking-wider">Wounds:</span>
-							<button onclick="adjustUnitWounds(${unitIdx}, -1)" class="w-7 h-7 rounded bg-slate-200 hover:bg-red-100 hover:text-red-700 font-black text-sm transition">-</button>
-							<span id="unit-wounds-display-${unitIdx}" class="text-sm font-black text-slate-800 px-2">${startingTotalWounds} / ${startingTotalWounds}</span>
-							<button onclick="adjustUnitWounds(${unitIdx}, 1)" class="w-7 h-7 rounded bg-slate-200 hover:bg-emerald-100 hover:text-emerald-700 font-black text-sm transition">+</button>
-						</div>
-
-						<label class="inline-flex items-center gap-2 cursor-pointer select-none">
-							<input type="checkbox" id="unit-fleeing-${unitIdx}" onchange="toggleUnitFleeing(${unitIdx}, this.checked)" class="w-4 h-4 accent-red-600 rounded">
-							<span class="text-xs font-black uppercase tracking-wider text-red-700">Fleeing</span>
-						</label>
+				<!-- Play Mode Wounds & Fleeing Bar (Hidden until Play Mode is active) -->
+				<div class="play-mode-controls hidden mb-3 p-2.5 bg-white/80 rounded-lg border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+					<div class="flex items-center gap-2">
+						<span class="text-[10px] font-black text-slate-500 uppercase tracking-wider">Wounds:</span>
+						<button onclick="adjustUnitWounds(${unitIdx}, -1)" class="w-7 h-7 rounded bg-slate-200 hover:bg-red-100 hover:text-red-700 font-black text-sm transition">-</button>
+						<span id="unit-wounds-display-${unitIdx}" class="text-sm font-black text-slate-800 px-2">${startingTotalWounds} / ${startingTotalWounds}</span>
+						<button onclick="adjustUnitWounds(${unitIdx}, 1)" class="w-7 h-7 rounded bg-slate-200 hover:bg-emerald-100 hover:text-emerald-700 font-black text-sm transition">+</button>
 					</div>
 
-					<div class="unit-body-content">
-						${unitStatsHtml}
-						<div class="flex flex-wrap gap-1 mt-2">${unitRulesHtml}</div>
-						${mainMonsterWeapons}
-						${unitWeaponsHtml}
-						${mountBlockHtml}
-						${armor.note ? `<div class="mt-2 text-xs italic text-slate-500">${armor.note}</div>` : ''}
-					</div>
-				`;
+					<label class="inline-flex items-center gap-2 cursor-pointer select-none">
+						<input type="checkbox" id="unit-fleeing-${unitIdx}" onchange="toggleUnitFleeing(${unitIdx}, this.checked)" class="w-4 h-4 accent-red-600 rounded">
+						<span class="text-xs font-black uppercase tracking-wider text-red-700">Fleeing</span>
+					</label>
+				</div>
+
+				<div class="unit-body-content">
+					${unitStatsHtml}
+					<div class="flex flex-wrap gap-1 mt-2">${unitRulesHtml}</div>
+					${mainMonsterWeapons}
+					${unitWeaponsHtml}
+					${mountBlockHtml}
+					${armor.note ? `<div class="mt-2 text-xs italic text-slate-500">${armor.note}</div>` : ''}
+				</div>
+			`;
 				container.appendChild(card);
-            });
-        });
-    }
+		});
+	});
+}
 
-    function openRule(displayName, directPath) {
-        document.getElementById('drawerTitle').innerText = displayName;
-        document.getElementById('drawerLoader').style.display = 'flex';
-        let finalPath = (directPath && directPath !== "null") ? directPath : `special-rules/${displayName.toLowerCase().replace(/\s+/g, '-')}`;
-        document.getElementById('ruleFrame').src = "https://tow.whfb.app/" + finalPath.replace(/^\//, ''); 
-        document.getElementById('ruleDrawer').classList.add('open');
-        document.getElementById('drawerOverlay').classList.add('open');
-        document.getElementById('ruleFrame').onload = () => { document.getElementById('drawerLoader').style.display = 'none'; };
-    }
+function openRule(displayName, directPath) {
+	document.getElementById('drawerTitle').innerText = displayName;
+	document.getElementById('drawerLoader').style.display = 'flex';
+	let finalPath = (directPath && directPath !== "null") ? directPath : `special-rules/${displayName.toLowerCase().replace(/\s+/g, '-')}`;
+	document.getElementById('ruleFrame').src = "https://tow.whfb.app/" + finalPath.replace(/^\//, ''); 
+	document.getElementById('ruleDrawer').classList.add('open');
+	document.getElementById('drawerOverlay').classList.add('open');
+	document.getElementById('ruleFrame').onload = () => { document.getElementById('drawerLoader').style.display = 'none'; };
+}
 
-    function closeDrawer() { 
-        document.getElementById('ruleDrawer').classList.remove('open'); 
-        document.getElementById('drawerOverlay').classList.remove('open'); 
-        document.getElementById('ruleFrame').src = ""; 
-    }
+function closeDrawer() { 
+	document.getElementById('ruleDrawer').classList.remove('open'); 
+	document.getElementById('drawerOverlay').classList.remove('open'); 
+	document.getElementById('ruleFrame').src = ""; 
+}
 	
 function getMonsterWeaponsHtml(targetName, rulesMap) {
     if (typeof MONSTERS === "undefined" || typeof MONSTER_ATTACKS === "undefined") return "";
@@ -755,7 +767,7 @@ function getMonsterWeaponsHtml(targetName, rulesMap) {
     `;
 }
 	
-	function normalizeWeaponLookup(rawName) {
+function normalizeWeaponLookup(rawName) {
     return rawName
         .toLowerCase()
         .replace(/\{[^}]*\}/g, "")
@@ -1330,11 +1342,13 @@ function detectIsGeneral(unit, sectionName, isFirstCharacter) {
 }
 
 function hasBsbKeyword(text) {
+	//Returns true if parameter is a unit that has the BSB keyword
     const clean = String(text || '').toLowerCase();
     return clean.includes('battle standard bearer') || /\bbsb\b/.test(clean);
 }
 
 function detectHasBsb(unit) {
+	//checks units to see if they are a BSB
     if (Boolean(unit.bsb || unit.isBsb || unit.hasBsb)) return true;
     if (hasBsbKeyword(unit.name_en || unit.name)) return true;
 
@@ -1351,6 +1365,7 @@ function detectHasBsb(unit) {
 }
 
 function syncLeadershipDeadStates() {
+	//updates default value in the end game screen to reflext your general or BSB being alive or dead
     general_is_dead = unitBattleStates.some(u => u.isGeneral && u.currentWounds === 0);
     bsb_is_dead = unitBattleStates.some(u => u.hasBsb && u.currentWounds === 0);
 

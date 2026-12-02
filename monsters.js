@@ -26,6 +26,7 @@ const MONSTERS = {
 	"tomb scorpion": ["decapitating claws", "envenomed sting"],
 	"necrolith colossus": ["paired great khopeshes"],
 	"necrosphinx": ["cleaving blades", "decapitating strike"],
+	//Legacy
 	"bale taurus": ["trampling hooves", "gorging horns"],
 	"great taurus": ["trampling hooves", "gorging horns"],
 	"lammasu": ["claws and fangs"],
