@@ -179,20 +179,20 @@ function calculateUnitPoints(unit) {
         const isActive = Boolean(opt.active) || stackCount > 0;
         if (!isActive) return;
 
+        const cost = opt.points || 0;
+        if (opt.stackable) {
+            unitTotal += cost * stackCount;
+        } else {
+            unitTotal += opt.perModel ? (cost * multiplier) : cost;
+        }
+
         if (Array.isArray(opt.options) && opt.options.length > 0) {
             opt.options.forEach(subOpt => {
-                if (subOpt.active) {
+                if (subOpt && subOpt.active) {
                     const subCost = subOpt.points || 0;
                     unitTotal += subOpt.perModel ? (subCost * multiplier) : subCost;
                 }
             });
-        } else {
-            const cost = opt.points || 0;
-            if (opt.stackable) {
-                unitTotal += cost * stackCount;
-            } else {
-                unitTotal += opt.perModel ? (cost * multiplier) : cost;
-            }
         }
     });
 
@@ -217,6 +217,8 @@ function calculateUnitPoints(unit) {
             unitTotal += (item.points || 0);
         });
     });
+
+	unitTotal += getActiveDetachments(unit).reduce((sum, d) => sum + getDetachmentPoints(d), 0);
 
     return unitTotal;
 }
@@ -565,18 +567,17 @@ function renderUI(data, rulesMap) {
 			if (unit.options) {
 				unit.options.forEach(opt => {
 					if (opt.active) {
-						if (opt.options) {
+						const optName = (opt.name_en || "").trim();
+						if (optName && optName.toLowerCase() !== "none") {
+							rulesArray.push(optName);
+						}
+						if (Array.isArray(opt.options)) {
 							opt.options.forEach(subOpt => {
 								const subName = (subOpt.name_en || "").trim();
 								if (subOpt.active && subName && subName.toLowerCase() !== "none") {
 									rulesArray.push(subName);
 								}
 							});
-						} else {
-							const optName = (opt.name_en || "").trim();
-							if (optName && optName.toLowerCase() !== "none") {
-								rulesArray.push(optName);
-							}
 						}
 					}
 				});
@@ -616,6 +617,37 @@ function renderUI(data, rulesMap) {
 						${mountWeaponProfile}
 					</div>`;
 			}
+			
+			const activeDetachments = getActiveDetachments(unit);
+			const detachmentsHtml = activeDetachments.length
+				? `
+					<div class="mt-4 pt-3 border-t-2 border-dashed border-slate-200">
+						<div class="text-[10px] font-bold text-[#b59b6d] uppercase mb-2 tracking-widest">Detachments</div>
+						<div class="space-y-2">
+							${activeDetachments.map(det => {
+								const detName = det.name_en || det.name || "Detachment";
+								const detPts = getDetachmentPoints(det);
+								const detCount = det.strength || det.count || det.minDetachmentSize || 1;
+								const detEquip = (det.equipment || [])
+									.filter(eq => eq && eq.active && eq.name_en)
+									.map(eq => eq.name_en)
+									.join(", ");
+								const detRulesHtml = getRulesHtml(det.specialRules?.name_en || "");
+								return `
+									<div class="bg-slate-50/70 rounded-lg p-2.5 border border-slate-100">
+										<div class="flex items-center justify-between gap-2">
+											<span class="text-xs font-black text-slate-800">${detName} <span class="text-[11px] font-bold text-slate-400">(${detCount})</span></span>
+											<span class="text-xs font-black text-[#b59b6d]">${detPts} pts</span>
+										</div>
+										${detEquip ? `<div class="text-[11px] text-slate-600 mt-1"><strong>Equipment:</strong> ${detEquip}</div>` : ""}
+										${detRulesHtml ? `<div class="flex flex-wrap gap-1 mt-2">${detRulesHtml}</div>` : ""}
+									</div>
+								`;
+							}).join("")}
+						</div>
+					</div>
+				`
+				: "";
 
 			const multiplier = unit.strength || 1;
 			const unitTotalPoints = calculateUnitPoints(unit);
@@ -693,6 +725,7 @@ function renderUI(data, rulesMap) {
 					${mainMonsterWeapons}
 					${unitWeaponsHtml}
 					${mountBlockHtml}
+					${detachmentsHtml}
 					${armor.note ? `<div class="mt-2 text-xs italic text-slate-500">${armor.note}</div>` : ''}
 				</div>
 			`;
@@ -1374,3 +1407,136 @@ function syncLeadershipDeadStates() {
         bsbIndicator.classList.toggle('hidden', !bsb_is_dead);
     }
 }
+
+//functions get detatchment information for things such as Night Goblin Fanatics and Cathay Grand Cannon Ogre Loader
+function getActiveDetachments(unit) {
+	if (!Array.isArray(unit.detachments)) return [];
+	return unit.detachments.filter(d => d && d.active !== false);
+}
+
+function getDetachmentPoints(det) {
+	const qty = det.strength || det.count || det.minDetachmentSize || 1;
+	const basePts = (det.points || 0) * (det.perModel ? qty : 1);
+	const equipPts = (det.equipment || [])
+		.filter(eq => eq && eq.active)
+		.reduce((sum, eq) => sum + ((eq.points || 0) * (eq.perModel ? qty : 1)), 0);
+	return basePts + equipPts;
+}
+
+
+
+//This section handles the help and about menues
+const INFO_MODAL_CONTENT = {
+	about: {
+		eyebrow: "",
+		title: "About The Old World Dashboard",
+		html: `
+			<p><strong>TOW Dashboard</strong> is a companion list viewer and live match tracker for <em>Warhammer: The Old World</em> built around Old World Builder (OWB) JSON exports.</p>
+			<div class="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-2 text-xs">
+				<div class="font-black uppercase tracking-wider text-slate-500">What It Tracks</div>
+				<ul class="list-disc pl-5 space-y-1 text-slate-700">
+					<li>Unit point totals including command upgrades, magic items, mounts, nested options, and detachments.</li>
+					<li>Armor saves, parry indicators, unit strength, natural/monster weapons, and weapon profiles.</li>
+					<li>Live Play Mode wound tracking, fleeing status, per-turn strategic locations, and end-of-game VP recaps.</li>
+				</ul>
+			</div>
+			<div class="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-2 text-xs">
+				<div class="font-black uppercase tracking-wider text-slate-500">Credits</div>
+				<div>This project was created and maintained by Cameron Banff as an open source project on <u><a href="https://github.com/Birddie721/TOW-Dashboard" target="_blank" rel="noopener noreferrer">GitHub</a></u>.</div>
+				<div>Huge thanks to <u><a href="https://old-world-builder.com/" target="_blank" rel="noopener noreferrer">Old World Builder</a></u>, as without that site, this one would not be possible.</div>
+				<div>Also huge thanks to the <u><a href="https://www.whfb.app/" target="_blank" rel="noopener noreferrer">WHFB.app Online Rules Index</a></u>, whose rules are integral in this website.</div>
+			</div>
+			<div class="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-2 text-xs">
+				<div class="font-black uppercase tracking-wider text-slate-500">Support</div>
+				<div style="padding-bottom:7px;">If you like TOW Dashboard, you are welcome to support me on <em>Ko-Fi</em>.</div>
+				<a href='https://ko-fi.com/W7W1VL4Q9' target='_blank'><img height='36' style='border:0px;height:36px;' src='https://storage.ko-fi.com/cdn/kofi5.png?v=6' border='0' alt='Support me on Ko-fi' /></a> 
+			</div>
+			<div class="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-2 text-xs">
+				<div class="font-black uppercase tracking-wider text-slate-500">This web site is completely unofficial and in no way endorsed by Games Workshop Limited.</div>
+				<p>For more information on Warhammer or any of its properties, visit <u><a href="https://warhammer.com/" target="_blank" rel="noopener noreferrer">Warhammer.com</a></u>.</p>
+			</div>
+		`
+	},
+	help: {
+		eyebrow: "",
+		title: "Help",
+		html: `
+			<div class="space-y-3 text-xs">
+				<div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200">
+					<div class="font-black uppercase tracking-wider text-slate-800 mb-1">1. Import a List</div>
+					<p class="text-slate-600">Click <strong>Import OWB JSON</strong> in the top bar and select a <code>.owb.json</code> export file. Unit cards, profiles, rules, and point totals will load automatically.</p>
+				</div>
+				<div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200">
+					<div class="font-black uppercase tracking-wider text-slate-800 mb-1">2. Look Up Rules</div>
+					<p class="text-slate-600">Click any unit name, rule pill, magic item, or weapon name to open the slide-out rules reference drawer without leaving the dashboard.</p>
+				</div>
+				<div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200">
+					<div class="font-black uppercase tracking-wider text-slate-800 mb-1">3. Play Mode & Recap</div>
+					<p class="text-slate-600">Click <strong>Enter Play Mode</strong> to track wounds, fleeing units, turn objectives, and enemy battle points, then open <strong>End Game &amp; Recap</strong> for final victory points.</p>
+				</div>
+				<div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200">
+					<div class="font-black uppercase tracking-wider text-slate-800 mb-1">4. Additional Help or Bugs Reporting</div>
+					<p class="text-slate-600">If you have any problems, please create an issue on the <u><a href="https://github.com/Birddie721/TOW-Dashboard" target="_blank" rel="noopener noreferrer">GitHub</a></u> page.</p>
+				</div>
+			</div>
+		`
+	}
+};
+
+function toggleTopMenu(event) {
+	if (event) event.stopPropagation();
+	const menu = document.getElementById('topDropdownMenu');
+	const btn = document.getElementById('menuToggleBtn');
+	if (!menu) return;
+
+	const isHidden = menu.classList.contains('hidden');
+	menu.classList.toggle('hidden', !isHidden);
+	if (btn) btn.setAttribute('aria-expanded', String(isHidden));
+}
+
+function closeTopMenu() {
+	const menu = document.getElementById('topDropdownMenu');
+	const btn = document.getElementById('menuToggleBtn');
+	if (menu) menu.classList.add('hidden');
+	if (btn) btn.setAttribute('aria-expanded', 'false');
+}
+
+function openInfoModal(section) {
+	closeTopMenu();
+	const data = INFO_MODAL_CONTENT[section] || INFO_MODAL_CONTENT.about;
+	const modal = document.getElementById('infoModal');
+	if (!modal) return;
+
+	document.getElementById('infoModalEyebrow').innerText = data.eyebrow;
+	document.getElementById('infoModalTitle').innerText = data.title;
+	document.getElementById('infoModalBody').innerHTML = data.html;
+	modal.classList.remove('hidden');
+}
+
+function closeInfoModal() {
+	const modal = document.getElementById('infoModal');
+	if (modal) modal.classList.add('hidden');
+}
+
+function handleInfoBackdropClick(event) {
+	if (event.target && event.target.id === 'infoModal') {
+		closeInfoModal();
+	}
+}
+
+document.addEventListener('click', (event) => {
+	const menu = document.getElementById('topDropdownMenu');
+	const btn = document.getElementById('menuToggleBtn');
+	if (!menu || menu.classList.contains('hidden')) return;
+	if (!menu.contains(event.target) && (!btn || !btn.contains(event.target))) {
+		closeTopMenu();
+	}
+});
+
+document.addEventListener('keydown', (event) => {
+	if (event.key === 'Escape') {
+		closeTopMenu();
+		closeInfoModal();
+	}
+});
+//End about and help menus
